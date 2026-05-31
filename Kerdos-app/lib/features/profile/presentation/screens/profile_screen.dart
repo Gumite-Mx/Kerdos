@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kerdos/app/theme/app_colors.dart';
+import 'package:kerdos/app/theme/app_spacing.dart';
 import 'package:kerdos/app/theme/app_typography.dart';
 import 'package:kerdos/features/auth/domain/entities/user.dart';
 import 'package:kerdos/features/auth/presentation/providers/auth_provider.dart';
-import 'package:kerdos/features/shared/widgets/bottom_nav.dart';
 import 'package:kerdos/features/shared/widgets/kerdos_button.dart';
-import 'package:kerdos/features/shared/widgets/kerdos_header.dart';
+import 'package:kerdos/features/shared/widgets/kerdos_tab_scaffold.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -18,25 +18,19 @@ class ProfileScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final authNotifier = ref.watch(authNotifierProvider.notifier);
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          children: [
-            const SizedBox(height: 4),
-            const KerdosHeader(title: 'Perfil'),
-            const SizedBox(height: 16),
-            _UserHeader(user: user),
-            const SizedBox(height: 32),
-            _StatsSection(user: user),
-            const SizedBox(height: 32),
-            _LogoutButton(authNotifier: authNotifier),
-            const SizedBox(height: 16),
-            _VersionInfo(),
-          ],
-        ),
+    return KerdosTabScaffold(
+      title: 'Perfil',
+      child: Column(
+        children: [
+          _UserHeader(user: user),
+          const SizedBox(height: 28),
+          _StatsSection(user: user),
+          const SizedBox(height: 28),
+          _LogoutButton(authNotifier: authNotifier),
+          const SizedBox(height: 16),
+          _VersionInfo(),
+        ],
       ),
-      bottomNavigationBar: const KerdosBottomNav(currentIndex: 3),
     );
   }
 }
@@ -52,21 +46,36 @@ class _UserHeader extends StatelessWidget {
       children: [
         Stack(
           children: [
-            CircleAvatar(
-              radius: 48,
-              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-              backgroundImage:
-                  user?.avatarUrl != null
-                      ? NetworkImage(user!.avatarUrl!)
-                      : null,
-              child:
-                  user?.avatarUrl == null
-                      ? const Icon(
-                        Icons.person,
-                        size: 48,
-                        color: AppColors.primary,
-                      )
-                      : null,
+            Container(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [AppColors.primaryLight, AppColors.primary],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              padding: const EdgeInsets.all(3),
+              child: CircleAvatar(
+                radius: 53,
+                backgroundColor: AppColors.white,
+                child: CircleAvatar(
+                  radius: 50,
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                  backgroundImage:
+                      user?.avatarUrl != null
+                          ? NetworkImage(user!.avatarUrl!)
+                          : null,
+                  child:
+                      user?.avatarUrl == null
+                          ? const Icon(
+                            Icons.person,
+                            size: 50,
+                            color: AppColors.primary,
+                          )
+                          : null,
+                ),
+              ),
             ).animate().scaleXY(
               begin: 0.8,
               end: 1.0,
@@ -74,19 +83,19 @@ class _UserHeader extends StatelessWidget {
               curve: Curves.easeOutBack,
             ),
             Positioned(
-              bottom: 0,
-              right: 0,
+              bottom: 4,
+              right: 4,
               child: Container(
-                width: 22,
-                height: 22,
+                width: 24,
+                height: 24,
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.white, width: 2),
+                  border: Border.all(color: AppColors.white, width: 2.5),
                 ),
                 child: const Icon(
                   Icons.check_rounded,
-                  size: 12,
+                  size: 13,
                   color: Colors.white,
                 ),
               ),
@@ -124,111 +133,119 @@ class _StatsSection extends StatelessWidget {
         fecha != null ? '${fecha.day}/${fecha.month}/${fecha.year}' : '—';
 
     final stats = [
-      _StatItem(
+      _StatGridItem(
         icon: Icons.local_fire_department_rounded,
         label: 'Racha actual',
-        value: '${user?.rachaActual ?? 0} días',
+        value: '${user?.rachaActual ?? 0}',
         color: AppColors.secondary,
+        delay: 400,
       ),
-      _StatItem(
-        icon: Icons.local_fire_department_rounded,
+      _StatGridItem(
+        icon: Icons.trending_up_rounded,
         label: 'Racha máxima',
-        value: '${user?.rachaMaxima ?? 0} días',
+        value: '${user?.rachaMaxima ?? 0}',
         color: AppColors.secondary,
+        delay: 480,
       ),
-      _StatItem(
+      _StatGridItem(
         icon: Icons.monetization_on_rounded,
-        label: 'Total de monedas',
+        label: 'Monedas',
         value: '${user?.monedas ?? 0}',
         color: AppColors.secondary,
+        delay: 560,
       ),
-      _StatItem(
+      _StatGridItem(
         icon: Icons.calendar_month_rounded,
         label: 'Miembro desde',
         value: fechaStr,
         color: AppColors.primary,
+        delay: 640,
       ),
     ];
 
-    return Column(
-      children:
-          stats.asMap().entries.map((entry) {
-            final i = entry.key;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: entry.value
-                  .animate()
-                  .fadeIn(duration: 300.ms, delay: (400 + i * 80).ms)
-                  .slideX(
-                    begin: 0.05,
-                    end: 0,
-                    duration: 300.ms,
-                    delay: (400 + i * 80).ms,
-                  ),
-            );
-          }).toList(),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        childAspectRatio: 1.6,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        children: stats,
+      ),
     );
   }
 }
 
-class _StatItem extends StatelessWidget {
+class _StatGridItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
   final Color color;
+  final int delay;
 
-  const _StatItem({
+  const _StatGridItem({
     required this.icon,
     required this.label,
     required this.value,
     required this.color,
+    required this.delay,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.neutral900.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 20, color: color),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              style: AppTypography.textTheme.bodyMedium?.copyWith(
-                color: AppColors.neutral600,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.neutral900.withValues(alpha: 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
-            ),
+            ],
           ),
-          Text(
-            value,
-            style: AppTypography.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, size: 16, color: color),
+                  ),
+                  const Spacer(),
+                  Text(
+                    value,
+                    style: AppTypography.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: AppTypography.textTheme.bodySmall?.copyWith(
+                  color: AppColors.neutral600,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        )
+        .animate()
+        .fadeIn(duration: 300.ms, delay: delay.ms)
+        .slideY(begin: 0.08, end: 0, duration: 300.ms, delay: delay.ms);
   }
 }
 

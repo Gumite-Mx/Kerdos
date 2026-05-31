@@ -6,7 +6,7 @@ class Leccion extends Equatable {
   final String titulo;
   final int orden;
   final int duracionSeg;
-  final Map<String, dynamic> contenidoJson;
+  final dynamic contenidoJson;
   final String? audioUrl;
   final String? imagenPortadaUrl;
 
@@ -28,10 +28,7 @@ class Leccion extends Equatable {
       titulo: json['titulo'] as String,
       orden: json['orden'] as int,
       duracionSeg: json['duracion_seg'] as int? ?? 0,
-      contenidoJson:
-          json['contenido_json'] is Map<String, dynamic>
-              ? json['contenido_json'] as Map<String, dynamic>
-              : {},
+      contenidoJson: json['contenido_json'] ?? {},
       audioUrl: json['audio_url'] as String?,
       imagenPortadaUrl: json['imagen_portada_url'] as String?,
     );

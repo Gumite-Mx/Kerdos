@@ -82,7 +82,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primaryLight,
+          foregroundColor: AppColors.primary,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -102,13 +102,13 @@ class AppTheme {
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: AppColors.forest,
-        selectedItemColor: AppColors.primaryLight,
+        selectedItemColor: AppColors.white,
         unselectedItemColor: AppColors.white.withValues(alpha: 0.5),
         type: BottomNavigationBarType.fixed,
         elevation: 0,
         selectedLabelStyle: AppTypography.textTheme.labelMedium?.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.primaryLight,
+          color: AppColors.white,
         ),
         unselectedLabelStyle: AppTypography.textTheme.labelMedium?.copyWith(
           color: AppColors.white.withValues(alpha: 0.5),

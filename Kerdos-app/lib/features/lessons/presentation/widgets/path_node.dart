@@ -8,7 +8,6 @@ class PathNode extends StatefulWidget {
   final String title;
   final String subtitle;
   final NodeState state;
-  final bool isLast;
   final Color accentColor;
   final VoidCallback? onTap;
 
@@ -17,7 +16,6 @@ class PathNode extends StatefulWidget {
     required this.title,
     required this.subtitle,
     required this.state,
-    this.isLast = false,
     this.accentColor = AppColors.primary,
     this.onTap,
   });
@@ -86,14 +84,8 @@ class _PathNodeState extends State<PathNode>
             scale: _isPressed ? 0.97 : 1.0,
             duration: const Duration(milliseconds: 100),
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildRow(context, isAvailable, isCompleted),
-                  if (!widget.isLast) _buildConnector(isCompleted),
-                ],
-              ),
+              padding: const EdgeInsets.only(bottom: 20),
+              child: _buildRow(context, isAvailable, isCompleted),
             ),
           ),
         ),
@@ -105,38 +97,6 @@ class _PathNodeState extends State<PathNode>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          children: [
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: Material(
-                color: _nodeColor(isAvailable, isCompleted),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(
-                    color:
-                        isAvailable
-                            ? widget.accentColor.withValues(alpha: 0.4)
-                            : Colors.transparent,
-                    width: 2,
-                  ),
-                ),
-                elevation: isAvailable ? 4 : 0,
-                shadowColor:
-                    isAvailable
-                        ? widget.accentColor.withValues(alpha: 0.3)
-                        : Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: widget.onTap,
-                  child: Center(child: _nodeIcon(isAvailable, isCompleted)),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(width: 14),
         Expanded(
           child: Container(
             margin: const EdgeInsets.only(top: 2),
@@ -267,113 +227,4 @@ class _PathNodeState extends State<PathNode>
       ),
     );
   }
-
-  Widget _buildConnector(bool completed) {
-    return SizedBox(
-      width: 44,
-      height: 40,
-      child: CustomPaint(
-        painter: _PathConnectorPainter(
-          color:
-              completed
-                  ? AppColors.success
-                  : AppColors.neutral200.withValues(alpha: 0.7),
-          completed: completed,
-        ),
-      ),
-    );
-  }
-
-  Color _nodeColor(bool isAvailable, bool isCompleted) {
-    if (isCompleted) {
-      return AppColors.success.withValues(alpha: 0.15);
-    }
-    if (isAvailable) {
-      return AppColors.white;
-    }
-    return AppColors.neutral200.withValues(alpha: 0.5);
-  }
-
-  Widget _nodeIcon(bool isAvailable, bool isCompleted) {
-    if (isCompleted) {
-      return const Icon(
-        Icons.check_circle_rounded,
-        size: 22,
-        color: AppColors.success,
-      );
-    }
-    if (isAvailable) {
-      return Icon(Icons.circle_rounded, size: 12, color: widget.accentColor);
-    }
-    return const Icon(
-      Icons.lock_rounded,
-      size: 16,
-      color: AppColors.neutral400,
-    );
-  }
-}
-
-class _PathConnectorPainter extends CustomPainter {
-  final Color color;
-  final bool completed;
-
-  _PathConnectorPainter({required this.color, required this.completed});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint =
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5
-          ..strokeCap = StrokeCap.round;
-
-    if (completed) {
-      paint.style = PaintingStyle.fill;
-      final circlePaint =
-          Paint()
-            ..color = color
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.5
-            ..strokeCap = StrokeCap.round;
-
-      final path =
-          Path()
-            ..moveTo(size.width / 2, 0)
-            ..cubicTo(
-              size.width / 2 + 8,
-              size.height * 0.25,
-              size.width / 2 - 8,
-              size.height * 0.75,
-              size.width / 2,
-              size.height,
-            );
-      canvas.drawPath(path, circlePaint);
-
-      final dotPaint =
-          Paint()
-            ..color = color
-            ..style = PaintingStyle.fill;
-      for (double y = 0; y <= size.height; y += size.height / 3) {
-        canvas.drawCircle(Offset(size.width / 2, y), 2, dotPaint);
-      }
-    } else {
-      final path =
-          Path()
-            ..moveTo(size.width / 2, 0)
-            ..cubicTo(
-              size.width / 2 + 10,
-              size.height * 0.25,
-              size.width / 2 - 10,
-              size.height * 0.75,
-              size.width / 2,
-              size.height,
-            );
-      canvas.drawPath(path, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _PathConnectorPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.completed != completed;
 }

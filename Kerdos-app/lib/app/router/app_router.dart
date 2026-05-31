@@ -6,9 +6,9 @@ import 'package:kerdos/features/auth/presentation/screens/splash_screen.dart';
 import 'package:kerdos/features/home/presentation/screens/home_screen.dart';
 import 'package:kerdos/features/lessons/presentation/screens/achievements_screen.dart';
 import 'package:kerdos/features/lessons/presentation/screens/lesson_screen.dart';
-import 'package:kerdos/features/lessons/presentation/screens/lessons_screen.dart';
 import 'package:kerdos/features/lessons/presentation/screens/module_path_screen.dart';
 import 'package:kerdos/features/profile/presentation/screens/profile_screen.dart';
+import 'package:kerdos/features/shared/widgets/kerdos_tab_shell.dart';
 
 final routerProvider = GoRouter(
   initialLocation: '/splash',
@@ -24,25 +24,13 @@ final routerProvider = GoRouter(
       path: '/splash',
       name: 'splash',
       pageBuilder:
-          (context, state) => _slideTransition(const SplashScreen(), state),
+          (context, state) => _fadeTransition(const SplashScreen(), state),
     ),
     GoRoute(
       path: '/login',
       name: 'login',
       pageBuilder:
           (context, state) => _fadeTransition(const LoginScreen(), state),
-    ),
-    GoRoute(
-      path: '/home',
-      name: 'home',
-      pageBuilder:
-          (context, state) => _slideTransition(const HomeScreen(), state),
-    ),
-    GoRoute(
-      path: '/lecciones',
-      name: 'lessons',
-      pageBuilder:
-          (context, state) => _slideTransition(const LessonsScreen(), state),
     ),
     GoRoute(
       path: '/tema/:id',
@@ -60,18 +48,44 @@ final routerProvider = GoRouter(
         return _slideTransition(LessonScreen(leccionId: id), state);
       },
     ),
-    GoRoute(
-      path: '/logros',
-      name: 'achievements',
-      pageBuilder:
-          (context, state) =>
-              _slideTransition(const AchievementsScreen(), state),
-    ),
-    GoRoute(
-      path: '/perfil',
-      name: 'profile',
-      pageBuilder:
-          (context, state) => _slideTransition(const ProfileScreen(), state),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) {
+        return KerdosTabShell(navigationShell: navigationShell);
+      },
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/home',
+              name: 'home',
+              pageBuilder:
+                  (context, state) => _tabTransition(const HomeScreen(), state),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/logros',
+              name: 'achievements',
+              pageBuilder:
+                  (context, state) =>
+                      _tabTransition(const AchievementsScreen(), state),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/perfil',
+              name: 'profile',
+              pageBuilder:
+                  (context, state) =>
+                      _tabTransition(const ProfileScreen(), state),
+            ),
+          ],
+        ),
+      ],
     ),
   ],
 );
@@ -106,6 +120,26 @@ CustomTransitionPage _fadeTransition(Widget child, GoRouterState state) {
     transitionDuration: const Duration(milliseconds: 300),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       return FadeTransition(opacity: animation, child: child);
+    },
+  );
+}
+
+CustomTransitionPage _tabTransition(Widget child, GoRouterState state) {
+  return CustomTransitionPage(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 250),
+    reverseTransitionDuration: const Duration(milliseconds: 200),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      return FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.92, end: 1.0).animate(
+            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+          ),
+          child: child,
+        ),
+      );
     },
   );
 }

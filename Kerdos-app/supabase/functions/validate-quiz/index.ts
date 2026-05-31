@@ -2,6 +2,17 @@ import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { corsHeaders, handleCors } from '../_shared/cors.ts';
 
+const FALLBACK_CORRECTAS: Record<string, number> = {
+  'q_fund_01_01': 1,
+  'q_fund_02_01': 1,
+  'q_fund_03_01': 0,
+  'q_fund_04_01': 1,
+  'q_fund_05_01': 1,
+  'q_ahorro_01_01': 1,
+  'q_deudas_01_01': 1,
+  'q_inv_01_01': 1,
+};
+
 serve(async (req) => {
   const corsResponse = handleCors(req);
   if (corsResponse) return corsResponse;
@@ -37,20 +48,46 @@ serve(async (req) => {
       });
     }
 
-    const { data: quiz, error: quizError } = await supabase
+    // Try quiz_correctas first, then fallback map, then contenido_json
+    let correctaIndex: number | null = null;
+
+    const { data: quiz } = await supabase
       .from('quiz_correctas')
       .select('correcta')
       .eq('quiz_id', quizId)
-      .single();
+      .maybeSingle();
 
-    if (quizError || !quiz) {
+    if (quiz?.correcta !== undefined) {
+      correctaIndex = quiz.correcta;
+    } else if (FALLBACK_CORRECTAS[quizId] !== undefined) {
+      correctaIndex = FALLBACK_CORRECTAS[quizId];
+    } else {
+      const { data: leccion } = await supabase
+        .from('lecciones')
+        .select('contenido_json')
+        .eq('id', leccionId)
+        .single();
+
+      if (leccion?.contenido_json) {
+        const raw = leccion.contenido_json;
+        const bloques: any[] = Array.isArray(raw) ? raw : (raw.contenido_json ?? []);
+        for (const bloque of bloques) {
+          if (bloque.quiz?.id === quizId && bloque.quiz.correcta !== undefined) {
+            correctaIndex = bloque.quiz.correcta;
+            break;
+          }
+        }
+      }
+    }
+
+    if (correctaIndex === null) {
       return new Response(JSON.stringify({ error: 'Quiz no encontrado' }), {
         status: 404,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const esCorrecta = answerIndex === quiz.correcta;
+    const esCorrecta = answerIndex === correctaIndex;
 
     const { error: insertError } = await supabase.from('respuestas_quiz').insert({
       user_id: user.id,

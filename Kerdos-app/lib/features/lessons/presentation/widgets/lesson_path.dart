@@ -37,9 +37,7 @@ class LessonPath extends ConsumerWidget {
 
   final _infoKey = GlobalKey();
 
-    Widget _buildHeader(BuildContext context, int completadas, int total) {
-    final color = _parseColor(modulo.colorHex);
-
+  Widget _buildHeader(BuildContext context, int completadas, int total) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Row(
@@ -48,10 +46,10 @@ class LessonPath extends ConsumerWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: AppColors.neutral900.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: _buildTopicIcon(color),
+                child: _buildTopicIcon(),
               ),
               const SizedBox(width: 10),
               Flexible(
@@ -76,7 +74,8 @@ class LessonPath extends ConsumerWidget {
               GestureDetector(
                 key: _infoKey,
                 onTap: () {
-                  final renderBox = _infoKey.currentContext?.findRenderObject() as RenderBox?;
+                  final renderBox =
+                      _infoKey.currentContext?.findRenderObject() as RenderBox?;
                   if (renderBox == null) return;
                   final position = renderBox.localToGlobal(Offset.zero);
                   _showInfo(context, position, renderBox.size);
@@ -84,7 +83,7 @@ class LessonPath extends ConsumerWidget {
                 child: Icon(
                   Icons.info_outline_rounded,
                   size: 16,
-                  color: color,
+                  color: AppColors.neutral400,
                 ),
               ),
             ],
@@ -95,7 +94,7 @@ class LessonPath extends ConsumerWidget {
     );
   }
 
-        void _showInfo(BuildContext context, Offset iconPosition, Size iconSize) {
+  void _showInfo(BuildContext context, Offset iconPosition, Size iconSize) {
     final overlay = Overlay.of(context);
     late OverlayEntry entry;
 
@@ -104,7 +103,10 @@ class LessonPath extends ConsumerWidget {
         final screenHeight = MediaQuery.of(ctx).size.height;
         final popoverWidth = 220.0;
         final left = (iconPosition.dx + iconSize.width / 2) - popoverWidth / 2;
-        final clampedLeft = left.clamp(8, MediaQuery.of(ctx).size.width - popoverWidth - 8);
+        final clampedLeft = left.clamp(
+          8,
+          MediaQuery.of(ctx).size.width - popoverWidth - 8,
+        );
 
         return GestureDetector(
           onTap: () => entry.remove(),
@@ -112,9 +114,7 @@ class LessonPath extends ConsumerWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: GestureDetector(
-                  onTap: () => entry.remove(),
-                ),
+                child: GestureDetector(onTap: () => entry.remove()),
               ),
               Positioned(
                 left: clampedLeft as double,
@@ -184,14 +184,11 @@ class LessonPath extends ConsumerWidget {
             nodeState = NodeState.locked;
         }
 
-        final color = _parseColor(modulo.colorHex);
-
         return PathNode(
               title: leccion.titulo,
               subtitle: duracionStr,
               state: nodeState,
-              isLast: index == lecciones.length - 1,
-              accentColor: color,
+              accentColor: AppColors.neutral900,
               onTap:
                   nodeState == NodeState.available
                       ? () => context.push('/leccion/${leccion.id}')
@@ -230,13 +227,7 @@ class LessonPath extends ConsumerWidget {
     return EstadoLeccion.bloqueado;
   }
 
-  Color _parseColor(String hex) {
-    hex = hex.replaceFirst('#', '');
-    if (hex.length == 6) hex = 'FF$hex';
-    return Color(int.parse(hex, radix: 16));
-  }
-
-  Widget _buildTopicIcon(Color color) {
+  Widget _buildTopicIcon() {
     final lower = modulo.titulo.toLowerCase();
     IconData iconData;
     if (lower.contains('ahor')) {
@@ -254,7 +245,7 @@ class LessonPath extends ConsumerWidget {
     } else {
       iconData = Icons.school_rounded;
     }
-    return Icon(iconData, size: 22, color: color);
+    return Icon(iconData, size: 22, color: AppColors.neutral900);
   }
 }
 

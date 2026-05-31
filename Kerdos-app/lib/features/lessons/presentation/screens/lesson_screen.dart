@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -7,7 +9,6 @@ import 'package:kerdos/app/theme/app_typography.dart';
 import 'package:kerdos/features/lessons/presentation/providers/content_provider.dart';
 import 'package:kerdos/features/lessons/presentation/widgets/quiz_option.dart';
 import 'package:kerdos/features/shared/widgets/confetti_overlay.dart';
-import 'package:kerdos/features/shared/widgets/kerdos_card.dart';
 import 'package:kerdos/supabase/supabase_client.dart';
 
 class LessonScreen extends ConsumerStatefulWidget {
@@ -21,11 +22,33 @@ class LessonScreen extends ConsumerStatefulWidget {
 
 class _LessonScreenState extends ConsumerState<LessonScreen> {
   final Set<String> _answeredQuizIds = {};
+  final Set<String> _pendingQuizIds = {};
   final Map<String, int> _selectedAnswers = {};
   final Map<String, bool> _quizResults = {};
   final Set<String> _quizLoading = {};
   bool _isCompleting = false;
   bool _showConfetti = false;
+
+  late PageController _pageController;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _pageController.addListener(() {
+      final p = _pageController.page;
+      if (p != null) {
+        setState(() => _currentPage = p.round());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,20 +56,27 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     final progresoAsync = ref.watch(progresoProvider);
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.logout_rounded, color: Colors.black87),
+          onPressed: _confirmExit,
+        ),
         title: leccionAsync.when(
           data:
               (l) => Text(
                 l.titulo,
                 style: AppTypography.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
+                  color: Colors.black,
                 ),
               ),
           loading: () => const Text('Cargando...'),
           error: (_, __) => const Text('Error'),
         ),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
       ),
       body: ConfettiOverlay(
         show: _showConfetti,
@@ -58,45 +88,184 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
             final totalQuizzes = bloques.whereType<QuizBlock>().length;
             final allValidated = _answeredQuizIds.length >= totalQuizzes;
 
-            return Column(
+            if (bloques.isEmpty) {
+              return const Center(
+                child: Text('Esta lección no tiene contenido'),
+              );
+            }
+
+            return Stack(
               children: [
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: bloques.length,
-                    itemBuilder: (context, index) {
-                      final bloque = bloques[index];
-                      if (bloque is TextBlock) {
-                        return _TextBlockWidget(
-                          bloque: bloque,
-                          isFirst: index == 0,
-                          index: index,
-                        );
-                      } else if (bloque is QuizBlock) {
-                        final isLoading = _quizLoading.contains(bloque.id);
-                        final isAnswered = _answeredQuizIds.contains(bloque.id);
-                        final isCorrect = _quizResults[bloque.id];
-                        return _QuizBlockWidget(
-                          bloque: bloque,
-                          selectedAnswer: _selectedAnswers[bloque.id],
-                          isAnswered: isAnswered,
-                          isCorrect: isCorrect,
-                          isLoading: isLoading,
-                          index: index,
-                          onAnswer: (answerIndex) {
-                            _handleQuizAnswer(
-                              bloque.id,
-                              answerIndex,
-                              widget.leccionId,
-                            );
-                          },
-                        );
-                      }
-                      return const SizedBox.shrink();
-                    },
+                PageView.builder(
+                  controller: _pageController,
+                  scrollDirection: Axis.vertical,
+                  itemCount: bloques.length,
+                  itemBuilder: (context, index) {
+                    final bloque = bloques[index];
+                    final isActive = index == _currentPage;
+                    return _PageContent(
+                      bloque: bloque,
+                      index: index,
+                      isActive: isActive,
+                      totalQuizzes: totalQuizzes,
+                      answeredQuizIds: _answeredQuizIds,
+                      pendingQuizIds: _pendingQuizIds,
+                      selectedAnswers: _selectedAnswers,
+                      quizResults: _quizResults,
+                      quizLoading: _quizLoading,
+                      onSelectOption: _onSelectOption,
+                      onSubmitAnswer: _onSubmitAnswer,
+                    );
+                  },
+                ),
+                // ── Top blur layers ──
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 60,
+                  child: IgnorePointer(
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: Container(
+                          color: Colors.white.withValues(alpha: 0.05),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                _buildBottomBar(yaCompletada, totalQuizzes, allValidated),
+                Positioned(
+                  top: 20,
+                  left: 0,
+                  right: 0,
+                  height: 80,
+                  child: IgnorePointer(
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.white.withValues(alpha: 0.04),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 55,
+                  left: 0,
+                  right: 0,
+                  height: 85,
+                  child: IgnorePointer(
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.white.withValues(alpha: 0.02),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // ── Bottom blur layers ──
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  height: 60,
+                  child: IgnorePointer(
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: Container(
+                          color: Colors.white.withValues(alpha: 0.05),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 20,
+                  left: 0,
+                  right: 0,
+                  height: 80,
+                  child: IgnorePointer(
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [
+                                Colors.white.withValues(alpha: 0.04),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 55,
+                  left: 0,
+                  right: 0,
+                  height: 85,
+                  child: IgnorePointer(
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [
+                                Colors.white.withValues(alpha: 0.02),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (yaCompletada)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: _buildCompletedBanner(),
+                  )
+                else if (totalQuizzes > 0 && allValidated)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: _buildCompleteButton(),
+                  ),
               ],
             );
           },
@@ -119,58 +288,91 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     );
   }
 
-  Widget _buildBottomBar(
-    bool yaCompletada,
-    int totalQuizzes,
-    bool allValidated,
-  ) {
-    if (yaCompletada) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.06),
-          border: Border(
-            top: BorderSide(color: AppColors.primary.withValues(alpha: 0.1)),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.check_circle, color: AppColors.primary, size: 22),
-            const SizedBox(width: 8),
-            Text(
-              'Lección completada',
-              style: AppTypography.textTheme.titleSmall?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
-              ),
+  Future<void> _confirmExit() async {
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
             ),
-          ],
-        ),
-      );
-    }
-
-    if (totalQuizzes > 0 && allValidated) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          border: Border(top: BorderSide(color: AppColors.neutral100)),
-        ),
-        child: SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: _KerdosCompleteButton(
-            isLoading: _isCompleting,
-            onPressed: _isCompleting ? null : _completarLeccion,
+            title: const Text(
+              '¿Salir de la lección?',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            content: const Text('Perderás tu progreso en esta lección.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancelar'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Salir', style: TextStyle(color: Colors.red)),
+              ),
+            ],
           ),
-        ),
-      );
+    );
+    if (shouldExit == true && mounted) {
+      context.pop();
     }
+  }
 
-    return const SizedBox.shrink();
+  Widget _buildCompletedBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Colors.grey.shade200)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.check_circle, color: Colors.green.shade600, size: 22),
+          const SizedBox(width: 8),
+          Text(
+            'Lección completada',
+            style: AppTypography.textTheme.titleSmall?.copyWith(
+              color: Colors.green.shade700,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompleteButton() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Colors.grey.shade200)),
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: _KerdosCompleteButton(
+          isLoading: _isCompleting,
+          onPressed: _isCompleting ? null : _completarLeccion,
+        ),
+      ),
+    );
+  }
+
+  void _onSelectOption(String quizId, int answerIndex) {
+    setState(() {
+      _selectedAnswers[quizId] = answerIndex;
+      _pendingQuizIds.add(quizId);
+    });
+  }
+
+  void _onSubmitAnswer(String quizId, int answerIndex) {
+    _handleQuizAnswer(quizId, answerIndex, widget.leccionId);
   }
 
   Future<void> _handleQuizAnswer(
@@ -181,6 +383,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     setState(() {
       _selectedAnswers[quizId] = answerIndex;
       _quizLoading.add(quizId);
+      _pendingQuizIds.remove(quizId);
     });
 
     try {
@@ -255,27 +458,16 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     }
   }
 
-  List<dynamic> _parseBloques(Map<String, dynamic> contenidoJson) {
+  List<dynamic> _parseBloques(dynamic contenidoJson) {
+    if (contenidoJson is List) {
+      return _parseBloqueList(contenidoJson);
+    }
+
+    if (contenidoJson is! Map<String, dynamic>) return [];
+
     final raw = contenidoJson['contenido_json'];
     if (raw is List) {
-      return raw.map((item) {
-        if (item is Map<String, dynamic>) {
-          if (item.containsKey('quiz')) {
-            final q = item['quiz'] as Map<String, dynamic>;
-            return QuizBlock(
-              id: q['id'] as String? ?? '',
-              pregunta: q['pregunta'] as String? ?? '',
-              opciones: (q['opciones'] as List?)?.cast<String>() ?? [],
-              explicacion: q['explicacion'] as String? ?? '',
-            );
-          }
-          return TextBlock(
-            texto: item['texto'] as String? ?? '',
-            audioTimestampMs: item['audio_timestamp_ms'] as int?,
-          );
-        }
-        return TextBlock(texto: '$item');
-      }).toList();
+      return _parseBloqueList(raw);
     }
 
     final bloques = <dynamic>[];
@@ -294,16 +486,34 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     }
     final quiz = contenidoJson['quiz'] as Map<String, dynamic>?;
     if (quiz != null) {
-      bloques.add(
-        QuizBlock(
-          id: quiz['id'] as String? ?? '',
-          pregunta: quiz['pregunta'] as String? ?? '',
-          opciones: (quiz['opciones'] as List?)?.cast<String>() ?? [],
-          explicacion: quiz['explicacion'] as String? ?? '',
-        ),
-      );
+      bloques.add(_parseQuizBlock(quiz));
     }
     return bloques;
+  }
+
+  List<dynamic> _parseBloqueList(List<dynamic> items) {
+    return items.map((item) {
+      if (item is Map<String, dynamic>) {
+        if (item.containsKey('quiz')) {
+          final q = item['quiz'] as Map<String, dynamic>;
+          return _parseQuizBlock(q);
+        }
+        return TextBlock(
+          texto: item['texto'] as String? ?? '',
+          audioTimestampMs: item['audio_timestamp_ms'] as int?,
+        );
+      }
+      return TextBlock(texto: '$item');
+    }).toList();
+  }
+
+  QuizBlock _parseQuizBlock(Map<String, dynamic> q) {
+    return QuizBlock(
+      id: q['id'] as String? ?? '',
+      pregunta: q['pregunta'] as String? ?? '',
+      opciones: (q['opciones'] as List?)?.cast<String>() ?? [],
+      explicacion: q['explicacion'] as String? ?? '',
+    );
   }
 }
 
@@ -326,231 +536,288 @@ class QuizBlock {
   });
 }
 
-class _TextBlockWidget extends StatelessWidget {
-  final TextBlock bloque;
-  final bool isFirst;
+class _PageContent extends StatelessWidget {
+  final dynamic bloque;
   final int index;
+  final bool isActive;
+  final int totalQuizzes;
+  final Set<String> answeredQuizIds;
+  final Set<String> pendingQuizIds;
+  final Map<String, int> selectedAnswers;
+  final Map<String, bool> quizResults;
+  final Set<String> quizLoading;
+  final void Function(String quizId, int answerIndex) onSelectOption;
+  final void Function(String quizId, int answerIndex) onSubmitAnswer;
 
-  const _TextBlockWidget({
+  const _PageContent({
     required this.bloque,
-    this.isFirst = false,
     required this.index,
+    required this.isActive,
+    required this.totalQuizzes,
+    required this.answeredQuizIds,
+    required this.pendingQuizIds,
+    required this.selectedAnswers,
+    required this.quizResults,
+    required this.quizLoading,
+    required this.onSelectOption,
+    required this.onSubmitAnswer,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(top: isFirst ? 0 : 16),
-      child: KerdosCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  bloque.texto,
-                  style: AppTypography.textTheme.bodyLarge?.copyWith(
-                    height: 1.7,
-                    color: AppColors.neutral800,
+    return SizedBox.expand(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Container(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (bloque is TextBlock)
+                    _buildTextBlock(bloque as TextBlock)
+                  else if (bloque is QuizBlock)
+                    _buildQuizBlock(bloque as QuizBlock),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTextBlock(TextBlock bloque) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          bloque.texto,
+          textAlign: TextAlign.center,
+          style: AppTypography.textTheme.bodyLarge?.copyWith(
+            height: 1.7,
+            color: Colors.black87,
+            fontSize: 19,
+          ),
+        ),
+        if (bloque.audioTimestampMs != null) ...[
+          const SizedBox(height: 16),
+          GestureDetector(
+            onTap: () {},
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.play_circle_filled,
+                    color: Colors.black54,
+                    size: 20,
                   ),
-                ),
-                if (bloque.audioTimestampMs != null) ...[
-                  const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: () {},
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.play_circle_filled,
-                            color: AppColors.primary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Escuchar',
-                            style: AppTypography.textTheme.labelSmall?.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Escuchar',
+                    style: AppTypography.textTheme.labelSmall?.copyWith(
+                      color: Colors.black54,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
-          )
-          .animate()
-          .fadeIn(duration: 400.ms, delay: (index * 80).ms)
-          .slideY(
-            begin: 0.05,
-            end: 0,
-            duration: 400.ms,
-            delay: (index * 80).ms,
           ),
+        ],
+      ],
     );
   }
-}
 
-class _QuizBlockWidget extends StatelessWidget {
-  final QuizBlock bloque;
-  final int? selectedAnswer;
-  final bool isAnswered;
-  final bool? isCorrect;
-  final bool isLoading;
-  final int index;
-  final ValueChanged<int> onAnswer;
+  Widget _buildQuizBlock(QuizBlock bloque) {
+    final isLoading = quizLoading.contains(bloque.id);
+    final isAnswered = answeredQuizIds.contains(bloque.id);
+    final isPending = pendingQuizIds.contains(bloque.id);
+    final isCorrect = quizResults[bloque.id];
 
-  const _QuizBlockWidget({
-    required this.bloque,
-    required this.selectedAnswer,
-    required this.isAnswered,
-    this.isCorrect,
-    this.isLoading = false,
-    required this.index,
-    required this.onAnswer,
-  });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Column(
+          children: [
+            Icon(
+              Icons.assignment_outlined,
+              color: AppColors.primary,
+              size: 32,
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Pregunta',
+                style: AppTypography.textTheme.titleSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          bloque.pregunta,
+          textAlign: TextAlign.center,
+          style: AppTypography.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            height: 1.4,
+            color: Colors.black,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 20),
+        ...bloque.opciones.asMap().entries.map((entry) {
+          final idx = entry.key;
+          final opcion = entry.value;
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: KerdosCard(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          QuizOptionState state;
+          if (isLoading && selectedAnswers[bloque.id] == idx) {
+            state = QuizOptionState.loading;
+          } else if (isAnswered &&
+              isCorrect == true &&
+              selectedAnswers[bloque.id] == idx) {
+            state = QuizOptionState.correct;
+          } else if (isAnswered &&
+              isCorrect == false &&
+              selectedAnswers[bloque.id] == idx) {
+            state = QuizOptionState.incorrect;
+          } else if (isPending && selectedAnswers[bloque.id] == idx) {
+            state = QuizOptionState.selected;
+          } else {
+            state = QuizOptionState.idle;
+          }
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: QuizOption(
+              text: opcion,
+              index: idx,
+              state: state,
+              onTap:
+                  (isLoading || isAnswered)
+                      ? null
+                      : () => onSelectOption(bloque.id, idx),
+            ),
+          );
+        }),
+        if (isPending && !isLoading)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: GestureDetector(
+                onTap:
+                    () =>
+                        onSubmitAnswer(bloque.id, selectedAnswers[bloque.id]!),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: AppColors.primary,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: const Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                        SizedBox(width: 8),
+                        Text(
+                          'Enviar respuesta',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (isLoading && isPending)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+          ),
+        if (isAnswered) ...[
+          const SizedBox(height: 8),
+          Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color:
+                      isCorrect == true
+                          ? const Color(0xFFE8F5E9)
+                          : const Color(0xFFFFF3E0),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color:
+                        isCorrect == true
+                            ? const Color(0xFF4CAF50).withValues(alpha: 0.3)
+                            : const Color(0xFFF5A623).withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.secondary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                    Icon(
+                      isCorrect == true
+                          ? Icons.lightbulb_rounded
+                          : Icons.info_outline_rounded,
+                      color:
+                          isCorrect == true
+                              ? const Color(0xFF4CAF50)
+                              : const Color(0xFFF5A623),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
                       child: Text(
-                        'Pregunta',
-                        style: AppTypography.textTheme.labelSmall?.copyWith(
-                          color: AppColors.secondaryDark,
-                          fontWeight: FontWeight.w600,
+                        bloque.explicacion,
+                        style: AppTypography.textTheme.bodySmall?.copyWith(
+                          color: Colors.black54,
+                          height: 1.5,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  bloque.pregunta,
-                  style: AppTypography.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ...bloque.opciones.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final opcion = entry.value;
-
-                  QuizOptionState state;
-                  if (isLoading && selectedAnswer == idx) {
-                    state = QuizOptionState.loading;
-                  } else if (isAnswered &&
-                      isCorrect == true &&
-                      selectedAnswer == idx) {
-                    state = QuizOptionState.correct;
-                  } else if (isAnswered &&
-                      isCorrect == false &&
-                      selectedAnswer == idx) {
-                    state = QuizOptionState.incorrect;
-                  } else if (selectedAnswer == idx) {
-                    state = QuizOptionState.selected;
-                  } else {
-                    state = QuizOptionState.idle;
-                  }
-
-                  return QuizOption(
-                    text: opcion,
-                    index: idx,
-                    state: state,
-                    onTap: () => onAnswer(idx),
-                  );
-                }),
-                if (isAnswered) ...[
-                  const SizedBox(height: 14),
-                  Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color:
-                              isCorrect == true
-                                  ? const Color(0xFFE8F5E9)
-                                  : const Color(0xFFFFF3E0),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color:
-                                isCorrect == true
-                                    ? const Color(
-                                      0xFF4CAF50,
-                                    ).withValues(alpha: 0.3)
-                                    : AppColors.secondary.withValues(
-                                      alpha: 0.3,
-                                    ),
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              isCorrect == true
-                                  ? Icons.lightbulb_rounded
-                                  : Icons.info_outline_rounded,
-                              color:
-                                  isCorrect == true
-                                      ? const Color(0xFF4CAF50)
-                                      : AppColors.secondary,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                bloque.explicacion,
-                                style: AppTypography.textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: AppColors.neutral600,
-                                      height: 1.5,
-                                    ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                      .animate()
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0, duration: 300.ms),
-                ],
-              ],
-            ),
-          )
-          .animate()
-          .fadeIn(duration: 400.ms, delay: (index * 80).ms)
-          .slideY(
-            begin: 0.05,
-            end: 0,
-            duration: 400.ms,
-            delay: (index * 80).ms,
-          ),
+              )
+              .animate()
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: 0.1, end: 0, duration: 300.ms),
+        ],
+      ],
     );
   }
 }
@@ -602,17 +869,13 @@ class _KerdosCompleteButtonState extends State<_KerdosCompleteButton>
             onTap: widget.onPressed,
             child: Container(
               width: double.infinity,
-              height: 56,
+              height: 52,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                gradient: const LinearGradient(
-                  colors: [AppColors.primaryLight, AppColors.primary],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: AppColors.primary,
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.35),
+                    color: Colors.black.withValues(alpha: 0.2),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),

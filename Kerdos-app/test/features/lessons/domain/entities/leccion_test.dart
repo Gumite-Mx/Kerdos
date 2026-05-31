@@ -71,6 +71,23 @@ void main() {
       expect(leccion1.hashCode, equals(leccion2.hashCode));
     });
 
+    test('fromJson handles list contenido_json (formato real DB)', () {
+      final json = {
+        'id': 'lec-1',
+        'modulo_id': 'mod-1',
+        'titulo': 'Test',
+        'orden': 1,
+        'contenido_json': [
+          {'texto': 'Párrafo 1'},
+          {'quiz': {'id': 'q1', 'pregunta': '?', 'opciones': ['A', 'B'], 'explicacion': 'Exp'}},
+        ],
+      };
+
+      final leccion = Leccion.fromJson(json);
+      expect(leccion.contenidoJson, isA<List>());
+      expect((leccion.contenidoJson as List).length, 2);
+    });
+
     test('fromJson handles non-map contenido_json gracefully', () {
       final json = {
         'id': 'lec-1',
@@ -81,7 +98,7 @@ void main() {
       };
 
       final leccion = Leccion.fromJson(json);
-      expect(leccion.contenidoJson, {});
+      expect(leccion.contenidoJson, 'string-instead-of-map');
     });
   });
 
@@ -92,9 +109,8 @@ void main() {
         'titulo': 'Módulo 1',
         'descripcion': 'Descripción',
         'orden': 1,
-        'imagen_url': 'https://img.com/mod.jpg',
-        'lecciones': ['lec-1', 'lec-2'],
-        'fecha_creacion': '2024-01-01T00:00:00.000Z',
+        'icono_url': 'https://img.com/mod.jpg',
+        'color_hex': '#2E7D5B',
       };
 
       final modulo = Modulo.fromJson(json);
@@ -103,8 +119,8 @@ void main() {
       expect(modulo.titulo, 'Módulo 1');
       expect(modulo.descripcion, 'Descripción');
       expect(modulo.orden, 1);
-      expect(modulo.imagenUrl, 'https://img.com/mod.jpg');
-      expect(modulo.lecciones, ['lec-1', 'lec-2']);
+      expect(modulo.iconoUrl, 'https://img.com/mod.jpg');
+      expect(modulo.colorHex, '#2E7D5B');
     });
 
     test('equatable works correctly', () {
@@ -113,7 +129,7 @@ void main() {
         titulo: 'M1',
         descripcion: 'D1',
         orden: 1,
-        lecciones: const ['lec-1'],
+        iconoUrl: null,
       );
 
       final modulo2 = Modulo(
@@ -121,7 +137,7 @@ void main() {
         titulo: 'M1',
         descripcion: 'D1',
         orden: 1,
-        lecciones: const ['lec-1'],
+        iconoUrl: null,
       );
 
       expect(modulo1, equals(modulo2));

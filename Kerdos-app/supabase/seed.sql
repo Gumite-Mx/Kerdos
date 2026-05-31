@@ -25,6 +25,7 @@ INSERT INTO lecciones (id, modulo_id, titulo, orden, duracion_seg, contenido_jso
         "Que los precios suben cada año",
         "Que no tienen un trabajo bien pagado"
       ],
+      "correcta": 1,
       "explicacion": "El problema principal no es el ingreso, sino la administración. Muchas personas con altos ingresos también viven al día por falta de control financiero."
     }},
     {"texto": "La buena noticia es que las finanzas personales NO son complicadas. No necesitas ser contador ni matemático. Solo necesitas entender 3 conceptos básicos: ingresos, gastos y ahorro.", "audio_timestamp_ms": 12000},
@@ -42,6 +43,7 @@ INSERT INTO lecciones (id, modulo_id, titulo, orden, duracion_seg, contenido_jso
       "id": "q_fund_02_01",
       "pregunta": "¿Qué porcentaje de tus ingresos debería ir al ahorro según la regla 50/30/20?",
       "opciones": ["10%", "20%", "30%", "50%"],
+      "correcta": 1,
       "explicacion": "El 20% va al ahorro e inversión. Esto incluye fondo de emergencia, ahorro para metas e inversión a largo plazo."
     }},
     {"texto": "El 20% restante es para AHORRO E INVERSIÓN: fondo de emergencia, metas futuras, inversiones. Esta parte es la que construye tu futuro financiero.", "audio_timestamp_ms": 16000},
@@ -58,14 +60,15 @@ INSERT INTO lecciones (id, modulo_id, titulo, orden, duracion_seg, contenido_jso
     {"texto": "Si guardas tu dinero debajo del colchón (o en una cuenta que no da intereses), cada año pierde poder de compra. Lo que comprabas con $1000 el año pasado, hoy cuesta $1050 o más.", "audio_timestamp_ms": 10000},
     {"quiz": {
       "id": "q_fund_03_01",
-      "pregunta": "¿Qué le pasa a tu dinero si lo guardas en efectivo sin invertirlo por varios años?",
+      "pregunta": "¿Cuál es la relación entre educación financiera e ingresos según lo visto en la lección?",
       "opciones": [
-        "Sigue valiendo lo mismo",
-        "Aumenta su valor con el tiempo",
-        "Pierde poder de compra por la inflación",
-        "El banco te da más dinero automáticamente"
+        "A mayor educación financiera, mayor capacidad de hacer crecer el dinero",
+        "La educación financiera solo sirve para ahorrar",
+        "Los ingresos altos son más importantes que la educación financiera",
+        "La educación financiera es útil solo para inversionistas"
       ],
-      "explicacion": "La inflación reduce el poder de compra del efectivo. Por eso es importante invertir tu dinero para que crezca al menos al ritmo de la inflación."
+      "correcta": 0,
+      "explicacion": "La educación financiera te permite no solo ganar dinero, sino hacerlo trabajar para ti. Una persona con educación financiera puede generar más ingresos con los mismos recursos."
     }},
     {"texto": "La solución no es dejar de gastar, sino hacer que tu dinero TRABAJE para ti. Incluso una cuenta de ahorro que dé el 4% anual ya ayuda a no perder tanto. En módulos avanzados veremos opciones como CETES.", "audio_timestamp_ms": 16000}
   ]')
@@ -86,6 +89,7 @@ INSERT INTO lecciones (id, modulo_id, titulo, orden, duracion_seg, contenido_jso
         "El banco cancela tu tarjeta",
         "No afecta tu historial crediticio"
       ],
+      "correcta": 1,
       "explicacion": "El pago mínimo evita que reporten tu deuda como atrasada, pero SÍ generas intereses sobre el saldo restante. Es la forma más cara de usar la TDC."
     }},
     {"texto": "El secreto: usa tu TDC como si fuera de débito. Si no tienes el dinero para pagarlo hoy, no lo compres. Así la TDC se vuelve tu mejor aliada: te da protección, meses sin intereses (ofertas reales) y construye tu historial crediticio.", "audio_timestamp_ms": 18000},
@@ -103,6 +107,7 @@ INSERT INTO lecciones (id, modulo_id, titulo, orden, duracion_seg, contenido_jso
       "id": "q_fund_05_01",
       "pregunta": "¿Cada cuándo puedes solicitar tu Reporte de Crédito Especial (RCE) gratis?",
       "opciones": ["Nunca, siempre cuesta", "1 vez al año", "Cada mes", "Cada 6 meses"],
+      "correcta": 1,
       "explicacion": "Tienes derecho a 1 Reporte de Crédito Especial gratis al año por cada sociedad de información crediticia (Buró de Crédito y Círculo de Crédito)."
     }},
     {"texto": "Acción de esta semana: solicita tu Reporte de Crédito Especial gratis en burodecredito.com.mx. Así sabes exactamente cómo estás parado y puedes detectar si alguien está usando tu identidad para pedir créditos.", "audio_timestamp_ms": 18000}
@@ -133,6 +138,7 @@ INSERT INTO lecciones (id, modulo_id, titulo, orden, duracion_seg, contenido_jso
         "Invertido todo en acciones de la bolsa",
         "Prestado a un familiar"
       ],
+      "correcta": 1,
       "explicacion": "Tu fondo de emergencia necesita estar disponible INMEDIATAMENTE. Una cuenta de ahorro o inversión líquida (como CETES a 28 días) es ideal."
     }},
     {"texto": "¿Dónde guardarlo en México? Opciones: cuenta de ahorro tradicional (Hey Banco, Klar), CETES a 28 días (líquido y seguro), o una cuenta de gastos personales separada. Lo importante es que esté disponible RÁPIDO y separado de tu dinero de gasto diario.", "audio_timestamp_ms": 15000}
@@ -163,6 +169,7 @@ INSERT INTO lecciones (id, modulo_id, titulo, orden, duracion_seg, contenido_jso
         "Ambos son igual de motivadores",
         "Ninguno, mejor pagar todas a la vez"
       ],
+      "correcta": 1,
       "explicacion": "La bola de nieve da victorias rápidas al pagar deudas pequeñas primero, lo que genera impulso psicológico y motivación para seguir."
     }},
     {"texto": "¿Cuál elegir? Si eres una persona disciplinada y analítica: AVALANCHA (ahorras más en intereses). Si necesitas motivación constante: BOLA DE NIEVE (victorias rápidas). Ambos funcionan. Elige el que puedas mantener.", "audio_timestamp_ms": 20000}
@@ -193,6 +200,7 @@ INSERT INTO lecciones (id, modulo_id, titulo, orden, duracion_seg, contenido_jso
         "Porque siempre da el 20% de rendimiento",
         "Porque no cobra impuestos"
       ],
+      "correcta": 1,
       "explicacion": "CETES es un instrumento de deuda emitido por el Gobierno Federal. El riesgo de que el gobierno no pague es extremadamente bajo (riesgo soberano)."
     }},
     {"texto": "Tip pro: empieza con CETES a 28 días. Así tu dinero no queda atado por mucho tiempo y puedes ir probando. Cuando te sientas cómodo, diversifica a plazos más largos que dan un poco más de rendimiento.", "audio_timestamp_ms": 19000}
@@ -205,7 +213,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO quiz_correctas (quiz_id, correcta) VALUES
   ('q_fund_01_01', 1),
   ('q_fund_02_01', 1),
-  ('q_fund_03_01', 2),
+  ('q_fund_03_01', 0),
   ('q_fund_04_01', 1),
   ('q_fund_05_01', 1),
   ('q_ahorro_01_01', 1),

@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kerdos/app/theme/app_colors.dart';
+import 'package:kerdos/app/theme/app_spacing.dart';
 import 'package:kerdos/app/theme/app_typography.dart';
 import 'package:kerdos/features/lessons/presentation/providers/content_provider.dart';
-import 'package:kerdos/features/shared/widgets/bottom_nav.dart';
-import 'package:kerdos/features/shared/widgets/kerdos_header.dart';
+import 'package:kerdos/features/shared/widgets/kerdos_tab_scaffold.dart';
 import 'package:kerdos/features/shared/widgets/shimmer_loading.dart';
 
 class LessonsScreen extends ConsumerWidget {
@@ -17,29 +17,32 @@ class LessonsScreen extends ConsumerWidget {
     final modulosAsync = ref.watch(modulosConLeccionesProvider);
     final progresoAsync = ref.watch(progresoProvider);
 
-    return Scaffold(
-      body: SafeArea(
-        child: modulosAsync.when(
-          data: (modulosConLecciones) {
-            final progreso = progresoAsync.valueOrNull ?? {};
-            final totalCompletadas = progreso.values.where((v) => v).length;
-            final totalLecciones = modulosConLecciones.fold<int>(
-              0,
-              (sum, m) => sum + m.$2.length,
-            );
+    return KerdosTabScaffold(
+      title: 'El Bosque Financiero',
+      showBanner: true,
+      bannerContent: modulosAsync.when(
+        data: (modulosConLecciones) {
+          final progreso = progresoAsync.valueOrNull ?? {};
+          final totalCompletadas = progreso.values.where((v) => v).length;
+          final totalLecciones = modulosConLecciones.fold<int>(
+            0,
+            (sum, m) => sum + m.$2.length,
+          );
+          return _ForestHeader(
+            completadas: totalCompletadas,
+            total: totalLecciones,
+          );
+        },
+        loading: () => const SizedBox.shrink(),
+        error: (_, __) => const SizedBox.shrink(),
+      ),
+      child: modulosAsync.when(
+        data: (modulosConLecciones) {
+          final progreso = progresoAsync.valueOrNull ?? {};
 
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              children: [
-                const SizedBox(height: 4),
-                const KerdosHeader(title: 'El Bosque Financiero'),
-                const SizedBox(height: 16),
-                _ForestHeader(
-                  completadas: totalCompletadas,
-                  total: totalLecciones,
-                ),
-                const SizedBox(height: 24),
-                ...modulosConLecciones.asMap().entries.map((entry) {
+          return Column(
+            children:
+                modulosConLecciones.asMap().entries.map((entry) {
                   final i = entry.key;
                   final modulo = entry.value.$1;
                   final lecciones = entry.value.$2;
@@ -55,27 +58,24 @@ class LessonsScreen extends ConsumerWidget {
                     index: i,
                     onTap: () => context.push('/tema/${modulo.id}'),
                   );
-                }),
-              ],
-            );
-          },
-          loading: () => const _ForestLoading(),
-          error:
-              (e, _) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(
-                    'Error al cargar: $e',
-                    style: AppTypography.textTheme.bodyMedium?.copyWith(
-                      color: AppColors.error,
-                    ),
-                    textAlign: TextAlign.center,
+                }).toList(),
+          );
+        },
+        loading: () => const _ForestLoading(),
+        error:
+            (e, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  'Error al cargar: $e',
+                  style: AppTypography.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.error,
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ),
-        ),
+            ),
       ),
-      bottomNavigationBar: const KerdosBottomNav(currentIndex: 1),
     );
   }
 }
@@ -93,9 +93,9 @@ class _ForestHeader extends StatelessWidget {
     return Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
             gradient: const LinearGradient(
-              colors: [AppColors.forest, AppColors.primaryDark],
+              colors: [AppColors.primaryDark, AppColors.forest],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -116,7 +116,7 @@ class _ForestHeader extends StatelessWidget {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                     child: const Icon(
                       Icons.forest_rounded,
@@ -149,7 +149,7 @@ class _ForestHeader extends StatelessWidget {
                     '${(porcentaje * 100).toInt()}%',
                     style: AppTypography.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: AppColors.secondary,
                     ),
                   ),
                 ],
@@ -207,7 +207,7 @@ class _TopicCard extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColors.white,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 boxShadow: [
                   BoxShadow(
                     color: AppColors.neutral900.withValues(alpha: 0.04),
@@ -219,11 +219,11 @@ class _TopicCard extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: 52,
+                    height: 52,
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                     ),
                     child: _buildIcon(color),
                   ),
@@ -249,24 +249,42 @@ class _TopicCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: LinearProgressIndicator(
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: CircularProgressIndicator(
                             value: porcentaje,
-                            minHeight: 4,
+                            strokeWidth: 3,
                             backgroundColor: AppColors.neutral200,
                             valueColor: AlwaysStoppedAnimation<Color>(color),
+                          ),
+                        ),
+                        Text(
+                          '${(porcentaje * 100).toInt()}%',
+                          style: AppTypography.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: color,
+                            fontSize: 10,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
                   Icon(
                     Icons.chevron_right_rounded,
                     color: AppColors.neutral400,
-                    size: 24,
+                    size: 22,
                   ),
                 ],
               ),

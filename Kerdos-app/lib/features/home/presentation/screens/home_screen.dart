@@ -10,10 +10,11 @@ import 'package:kerdos/features/lessons/domain/entities/leccion.dart';
 import 'package:kerdos/features/lessons/domain/entities/modulo.dart';
 import 'package:kerdos/features/lessons/presentation/providers/content_provider.dart';
 import 'package:kerdos/features/lessons/presentation/widgets/lesson_path.dart';
-import 'package:kerdos/features/shared/widgets/bottom_nav.dart';
 import 'package:kerdos/features/shared/widgets/kerdos_header.dart';
+import 'package:kerdos/features/shared/widgets/kerdos_tab_scaffold.dart';
 import 'package:kerdos/features/shared/widgets/shimmer_loading.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:shimmer/shimmer.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -51,42 +52,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             : null;
     final progresoAsync = ref.watch(progresoProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.forest,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              dashboardAsync.when(
-                data:
-                    (data) => _DashboardContent(
-                      data: data,
-                      modulosAsync: modulosAsync,
-                      leccionesAsync: leccionesAsync,
-                      progreso: progresoAsync.valueOrNull ?? {},
-                      isSelectorOpen: _isSelectorOpen,
-                      selectedModuloId: _selectedModuloId,
-                      onToggleSelector:
-                          () => setState(
-                            () => _isSelectorOpen = !_isSelectorOpen,
-                          ),
-                      onSelectModulo:
-                          (id) => setState(() {
-                            _selectedModuloId = id;
-                            _isSelectorOpen = false;
-                          }),
-                      user: user,
-                    ),
-                loading: () => ShimmerLoading.dashboard(),
-                error: (e, _) => _ErrorState(message: '$e'),
-              ),
-              const SizedBox(height: AppSpacing.sp5),
-            ],
+    return KerdosTabScaffold(
+      bodyPadding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          dashboardAsync.when(
+            data:
+                (data) => _DashboardContent(
+                  data: data,
+                  modulosAsync: modulosAsync,
+                  leccionesAsync: leccionesAsync,
+                  progreso: progresoAsync.valueOrNull ?? {},
+                  isSelectorOpen: _isSelectorOpen,
+                  selectedModuloId: _selectedModuloId,
+                  onToggleSelector:
+                      () => setState(() => _isSelectorOpen = !_isSelectorOpen),
+                  onSelectModulo:
+                      (id) => setState(() {
+                        _selectedModuloId = id;
+                        _isSelectorOpen = false;
+                      }),
+                  user: user,
+                ),
+            loading: () => ShimmerLoading.dashboard(),
+            error: (e, _) => _ErrorState(message: '$e'),
           ),
-        ),
+          const SizedBox(height: AppSpacing.sp5),
+        ],
       ),
-      bottomNavigationBar: const KerdosBottomNav(currentIndex: 0),
     );
   }
 }
@@ -114,17 +108,55 @@ class _HomeHeader extends StatelessWidget {
       title: '¡Hola, $nombre!',
       subtitle: saludo,
       actions: [
-        if (racha > 0)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: KerdosBadge(
-              color: AppColors.khaki,
-              icon: LucideIcons.flame,
-              value: '$racha',
+        _Badge(
+          icon: Icons.local_fire_department_rounded,
+          value: '$racha',
+          backgroundColor: AppColors.orange,
+        ),
+        const SizedBox(width: 8),
+        _Badge(
+          icon: Icons.monetization_on_rounded,
+          value: '$monedas',
+          backgroundColor: AppColors.secondary,
+        ),
+      ],
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final Color backgroundColor;
+
+  const _Badge({
+    required this.icon,
+    required this.value,
+    required this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(
+            value,
+            style: AppTypography.textTheme.titleSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
             ),
           ),
-        KerdosBadge(color: AppColors.khaki, icon: LucideIcons.coins, value: '$monedas'),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -174,40 +206,23 @@ class _DashboardContent extends StatelessWidget {
                 selectedModuloTitulo: modulo?.titulo,
                 onToggle: onToggleSelector,
               ),
-              const SizedBox(height: AppSpacing.sp3),
-              AnimatedSwitcher(
-                duration: 250.ms,
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, animation) {
-                  return FadeTransition(
-                    opacity: animation,
-                    child: ScaleTransition(
-                      scale: Tween<double>(
-                        begin: 0.95,
-                        end: 1.0,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  );
-                },
-                child: isSelectorOpen
-                    ? Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: _TopicGridHorizontal(
-                        key: const ValueKey('topicGrid'),
-                        modulosAsync: modulosAsync,
-                        selectedModuloId: selectedModuloId,
-                        onSelectModulo: onSelectModulo,
-                        progresoData: data.modulos,
-                      ),
-                    )
-                    : _QuickStats(
-                      key: const ValueKey('quickStats'),
-                      data: data,
-                    ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child:
+                    isSelectorOpen
+                        ? Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: _TopicGridHorizontal(
+                            modulosAsync: modulosAsync,
+                            selectedModuloId: selectedModuloId,
+                            onSelectModulo: onSelectModulo,
+                            progresoData: data.modulos,
+                          ),
+                        )
+                        : const SizedBox(height: AppSpacing.sp4),
               ),
-              SizedBox(height: isSelectorOpen ? AppSpacing.sp3 : AppSpacing.sp4),
             ],
           ),
         ),
@@ -356,7 +371,6 @@ class _TopicGridHorizontal extends StatelessWidget {
   final List<ProgresoModulo> progresoData;
 
   const _TopicGridHorizontal({
-    super.key,
     required this.modulosAsync,
     required this.selectedModuloId,
     required this.onSelectModulo,
@@ -404,8 +418,62 @@ class _TopicGridHorizontal extends StatelessWidget {
           );
         },
         loading:
-            () => const Center(
-              child: CircularProgressIndicator(color: AppColors.white),
+            () => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: List.generate(
+                  3,
+                  (_) => Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Shimmer.fromColors(
+                      baseColor: Colors.white.withValues(alpha: 0.08),
+                      highlightColor: Colors.white.withValues(alpha: 0.16),
+                      child: Container(
+                        width: 130,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.white.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: AppColors.white,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              width: 80,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: AppColors.white,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              width: 100,
+                              height: 3,
+                              decoration: BoxDecoration(
+                                color: AppColors.white,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
         error:
             (e, _) => Center(
@@ -432,20 +500,8 @@ class _TopicCard extends StatelessWidget {
     required this.onTap,
   });
 
-  Color _getTopicColor() {
-    try {
-      var hex = modulo.colorHex.replaceFirst('#', '');
-      if (hex.length == 6) hex = 'FF$hex';
-      return Color(int.parse(hex, radix: 16));
-    } catch (_) {
-      return AppColors.primary;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final color = _getTopicColor();
-
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -453,16 +509,19 @@ class _TopicCard extends StatelessWidget {
         width: 130,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: isSelected ? AppColors.primary : AppColors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? color : AppColors.neutral100,
+            color:
+                isSelected
+                    ? AppColors.primary
+                    : AppColors.primary.withValues(alpha: 0.2),
             width: isSelected ? 2 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.forest.withValues(
-                alpha: isSelected ? 0.25 : 0.08,
+              color: AppColors.primary.withValues(
+                alpha: isSelected ? 0.3 : 0.08,
               ),
               blurRadius: 12,
               offset: const Offset(0, 4),
@@ -476,17 +535,20 @@ class _TopicCard extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+                color:
+                    isSelected
+                        ? AppColors.white.withValues(alpha: 0.2)
+                        : AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: _buildIcon(color),
+              child: _buildIcon(isSelected),
             ),
             const SizedBox(height: 8),
             Text(
               modulo.titulo,
               style: AppTypography.textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: isSelected ? color : AppColors.neutral900,
+                color: isSelected ? AppColors.white : AppColors.primaryDark,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -498,8 +560,13 @@ class _TopicCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progreso,
                 minHeight: 3,
-                backgroundColor: AppColors.primarySubtle,
-                valueColor: AlwaysStoppedAnimation<Color>(color),
+                backgroundColor:
+                    isSelected
+                        ? AppColors.white.withValues(alpha: 0.3)
+                        : AppColors.primary.withValues(alpha: 0.1),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isSelected ? AppColors.white : AppColors.primary,
+                ),
               ),
             ),
           ],
@@ -508,7 +575,7 @@ class _TopicCard extends StatelessWidget {
     );
   }
 
-  Widget _buildIcon(Color color) {
+  Widget _buildIcon(bool active) {
     final lower = modulo.titulo.toLowerCase();
     IconData iconData;
     if (lower.contains('ahor')) {
@@ -526,95 +593,10 @@ class _TopicCard extends StatelessWidget {
     } else {
       iconData = Icons.school_rounded;
     }
-    return Icon(iconData, size: 22, color: color);
-  }
-}
-
-class _QuickStats extends StatelessWidget {
-  final DashboardData data;
-
-  const _QuickStats({super.key, required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.white.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.white.withValues(alpha: 0.2)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: _StatItem(
-                icon: LucideIcons.flame,
-                value: '${data.rachaActual}',
-                label: 'Racha',
-              ).animate().fadeIn(duration: 300.ms).slideY(
-                begin: 0.1, end: 0, duration: 300.ms,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatItem(
-                icon: LucideIcons.bookOpen,
-                value: '${data.leccionesCompletadas}/${data.totalLecciones}',
-                label: 'Lecc.',
-              ).animate(delay: 75.ms).fadeIn(duration: 300.ms).slideY(
-                begin: 0.1, end: 0, duration: 300.ms,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatItem(
-                icon: LucideIcons.coins,
-                value: '${data.monedas}',
-                label: 'Monedas',
-              ).animate(delay: 150.ms).fadeIn(duration: 300.ms).slideY(
-                begin: 0.1, end: 0, duration: 300.ms,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatItem extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final String label;
-
-  const _StatItem({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, size: 22, color: AppColors.khaki),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: AppTypography.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.white,
-          ),
-        ),
-        Text(
-          label,
-          style: AppTypography.textTheme.labelSmall?.copyWith(
-            color: AppColors.white.withValues(alpha: 0.7),
-          ),
-        ),
-      ],
+    return Icon(
+      iconData,
+      size: 22,
+      color: active ? AppColors.white : AppColors.primary,
     );
   }
 }
@@ -693,34 +675,38 @@ class _PathShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: List.generate(3, (i) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.neutral200,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Container(
-                  height: 56,
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFFD1D1D6),
+      highlightColor: AppColors.neutral100,
+      child: Column(
+        children: List.generate(3, (i) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.neutral100,
-                    borderRadius: BorderRadius.circular(16),
+                    color: AppColors.neutral200,
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
-      }),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Container(
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: AppColors.neutral200,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ),
     );
   }
 }

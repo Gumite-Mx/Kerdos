@@ -9,4 +9,9 @@ class AppSpacing {
   static const double sp6 = 32;
   static const double sp7 = 48;
   static const double sp8 = 64;
+
+  static const double radiusSm = 12;
+  static const double radiusMd = 16;
+  static const double radiusLg = 20;
+  static const double radiusXl = 28;
 }

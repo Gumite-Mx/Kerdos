@@ -2,35 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:kerdos/app/theme/app_colors.dart';
 import 'package:kerdos/app/theme/app_typography.dart';
-import 'package:kerdos/features/shared/widgets/bottom_nav.dart';
-import 'package:kerdos/features/shared/widgets/kerdos_header.dart';
+import 'package:kerdos/features/shared/widgets/kerdos_tab_scaffold.dart';
 
 class AchievementsScreen extends StatelessWidget {
   const AchievementsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            const SizedBox(height: 4),
-            const KerdosHeader(title: 'Logros'),
-            const SizedBox(height: 16),
-            _ProgressHeader(),
-            const SizedBox(height: 24),
-            ..._achievementGroups.map(
-              (group) => _AchievementGroup(
-                title: group.title,
-                achievements: group.items,
-                index: _achievementGroups.indexOf(group),
-              ),
-            ),
-          ],
-        ),
+    return KerdosTabScaffold(
+      title: 'Logros',
+      showBanner: true,
+      bannerContent: _ProgressHeader(),
+      child: Column(
+        children:
+            _achievementGroups
+                .map(
+                  (group) => _AchievementGroup(
+                    title: group.title,
+                    achievements: group.items,
+                    index: _achievementGroups.indexOf(group),
+                  ),
+                )
+                .toList(),
       ),
-      bottomNavigationBar: const KerdosBottomNav(currentIndex: 2),
     );
   }
 }
