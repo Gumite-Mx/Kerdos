@@ -1,0 +1,23 @@
+{
+  "project_info": {
+    "project_number": "902233935387",
+    "project_id": "kerdos-app-project",
+    "storage_bucket": "kerdos-app-project.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:902233935387:android:c5561cca8ab970b6aa597ae28ec8496f28a3a3c1",
+        "android_client_info": {
+          "package_name": "com.kerdos.kerdos"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "902233935387-c94tg547ra0b8migmtuggscl12vq4ft0.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ]
+    }
+  ]
+}

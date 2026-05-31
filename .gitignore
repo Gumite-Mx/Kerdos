@@ -1,0 +1,37 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# Dart/Flutter
+.dart_tool/
+.packages
+.buildlog
+*.js_.map
+*.part.js
+
+# Android
+local.properties
+*.keystore
+key.properties
+
+# iOS
+Pods/
+*.xcworkspace
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+xcuserdata
+*.hmap
+
+# Node
+node_modules/
+
+# Environment
+.env
