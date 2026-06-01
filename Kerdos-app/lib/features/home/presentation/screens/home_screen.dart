@@ -10,8 +10,8 @@ import 'package:kerdos/features/lessons/domain/entities/leccion.dart';
 import 'package:kerdos/features/lessons/domain/entities/modulo.dart';
 import 'package:kerdos/features/lessons/presentation/providers/content_provider.dart';
 import 'package:kerdos/features/lessons/presentation/widgets/lesson_path.dart';
-import 'package:kerdos/features/shared/widgets/kerdos_header.dart';
 import 'package:kerdos/features/shared/widgets/kerdos_tab_scaffold.dart';
+import 'package:kerdos/features/shared/widgets/shared_tab_header.dart';
 import 'package:kerdos/features/shared/widgets/shimmer_loading.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:shimmer/shimmer.dart';
@@ -31,6 +31,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     Future.microtask(() => _initSelectedModulo());
+  }
+
+  Future<void> _onRefresh() async {
+    final authNotifier = ref.read(authNotifierProvider.notifier);
+    await authNotifier.refreshUser();
+    ref.invalidate(dashboardDataProvider);
+    ref.invalidate(modulosProvider);
+    ref.invalidate(progresoProvider);
+    await Future.wait([
+      ref.read(dashboardDataProvider.future),
+      ref.read(modulosProvider.future),
+      ref.read(progresoProvider.future),
+    ]);
   }
 
   Future<void> _initSelectedModulo() async {
@@ -54,6 +67,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return KerdosTabScaffold(
       bodyPadding: EdgeInsets.zero,
+      onRefresh: _onRefresh,
+      refreshBackgroundColor: AppColors.neutral900,
+      refreshForegroundColor: AppColors.white,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -85,54 +101,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _HomeHeader extends StatelessWidget {
-  final dynamic user;
-
-  const _HomeHeader({required this.user});
-
-  @override
-  Widget build(BuildContext context) {
-    final nombre = (user?.nombre ?? 'Usuario').split(' ').first;
-    final racha = user?.rachaActual ?? 0;
-    final monedas = user?.monedas ?? 0;
-    final hora = DateTime.now().hour;
-    final saludo =
-        hora < 12
-            ? 'Buenos días'
-            : hora < 19
-            ? 'Buenas tardes'
-            : 'Buenas noches';
-
-    return KerdosHeader(
-      bright: true,
-      title: '¡Hola, $nombre!',
-      subtitle: saludo,
-      actions: [
-        _Badge(
-          icon: Icons.local_fire_department_rounded,
-          value: '$racha',
-          backgroundColor: AppColors.orange,
-        ),
-        const SizedBox(width: 8),
-        _Badge(
-          icon: Icons.monetization_on_rounded,
-          value: '$monedas',
-          backgroundColor: AppColors.secondary,
-        ),
-      ],
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
+class _HeaderBadge extends StatelessWidget {
   final IconData icon;
   final String value;
-  final Color backgroundColor;
+  final Color color;
 
-  const _Badge({
+  const _HeaderBadge({
     required this.icon,
     required this.value,
-    required this.backgroundColor,
+    required this.color,
   });
 
   @override
@@ -140,7 +117,7 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: color,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -191,15 +168,39 @@ class _DashboardContent extends StatelessWidget {
             ?.where((m) => m.id == selectedModuloId)
             .firstOrNull;
 
+    final nombre = (user?.nombre ?? 'Usuario').split(' ').first;
+    final racha = user?.rachaActual ?? 0;
+    final monedas = user?.monedas ?? 0;
+    final hora = DateTime.now().hour;
+    final saludo =
+        hora < 12
+            ? 'Buenos días'
+            : hora < 19
+            ? 'Buenas tardes'
+            : 'Buenas noches';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _TopPanel(
-          child: Column(
+        SharedTabHeader(
+          title: '¡Hola, $nombre!',
+          subtitle: saludo,
+          actions: [
+            _HeaderBadge(
+              icon: Icons.local_fire_department_rounded,
+              value: '$racha',
+              color: AppColors.orange,
+            ),
+            const SizedBox(width: 8),
+            _HeaderBadge(
+              icon: Icons.monetization_on_rounded,
+              value: '$monedas',
+              color: AppColors.secondary,
+            ),
+          ],
+          bottom: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: AppSpacing.sp3),
-              _HomeHeader(user: user),
               const SizedBox(height: AppSpacing.sp2),
               _TopicSelectorButton(
                 isOpen: isSelectorOpen,
@@ -236,28 +237,6 @@ class _DashboardContent extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _TopPanel extends StatelessWidget {
-  final Widget child;
-
-  const _TopPanel({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.only(bottom: 8),
-      decoration: const BoxDecoration(
-        color: AppColors.forest,
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(28),
-          bottomRight: Radius.circular(28),
-        ),
-      ),
-      child: child,
     );
   }
 }

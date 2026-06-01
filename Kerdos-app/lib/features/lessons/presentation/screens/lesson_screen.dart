@@ -649,11 +649,7 @@ class _PageContent extends StatelessWidget {
       children: [
         Column(
           children: [
-            Icon(
-              Icons.assignment_outlined,
-              color: AppColors.primary,
-              size: 32,
-            ),
+            Icon(Icons.assignment_outlined, color: AppColors.primary, size: 32),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

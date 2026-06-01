@@ -1,6 +1,7 @@
 import 'package:kerdos/features/home/domain/entities/dashboard_data.dart';
 import 'package:kerdos/features/lessons/data/datasources/content_remote_datasource.dart';
 import 'package:kerdos/features/lessons/domain/entities/leccion.dart';
+import 'package:kerdos/features/lessons/domain/entities/logro.dart';
 import 'package:kerdos/features/lessons/domain/entities/modulo.dart';
 import 'package:kerdos/features/lessons/domain/repositories/content_repository.dart';
 
@@ -27,6 +28,11 @@ class ContentRepositoryImpl implements ContentRepository {
   @override
   Future<List<Leccion>> getAllLecciones() {
     return _remoteDataSource.getAllLecciones();
+  }
+
+  @override
+  Future<List<Logro>> getLogros(String userId) {
+    return _remoteDataSource.getLogros(userId);
   }
 
   @override

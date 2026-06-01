@@ -21,10 +21,11 @@ final authStateProvider = StreamProvider<AuthState>((ref) {
 });
 
 final currentUserProvider = Provider<UserEntity?>((ref) {
-  final authState = ref.watch(authStateProvider);
-  return authState.valueOrNull is AuthAuthenticated
-      ? (authState.valueOrNull as AuthAuthenticated).user
-      : null;
+  final authState = ref.watch(authNotifierProvider);
+  if (authState is AuthAuthenticated) {
+    return authState.user;
+  }
+  return null;
 });
 
 final authNotifierProvider = StateNotifierProvider<AuthNotifier, AuthState>((
@@ -77,6 +78,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   void emitAuthenticated(UserEntity user) {
     state = AuthAuthenticated(user);
+  }
+
+  void updateUser(UserEntity user) {
+    state = AuthAuthenticated(user);
+  }
+
+  Future<void> refreshUser() async {
+    final user = await _repository.getCurrentSession();
+    if (user != null) {
+      state = AuthAuthenticated(user);
+    }
   }
 
   void emitUnauthenticated() {

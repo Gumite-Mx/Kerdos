@@ -9,7 +9,6 @@ class MockAuthRepository extends Mock implements AuthRepository {}
 
 void main() {
   late MockAuthRepository mockRepository;
-  late AuthNotifier notifier;
 
   final testUser = UserEntity(
     id: 'user-1',
@@ -19,15 +18,17 @@ void main() {
 
   setUp(() {
     mockRepository = MockAuthRepository();
-    notifier = AuthNotifier(mockRepository);
   });
 
   group('AuthNotifier', () {
     test('initial state is AuthUnauthenticated when no session', () async {
       when(() => mockRepository.getCurrentSession())
           .thenAnswer((_) async => null);
+      when(() => mockRepository.authState).thenAnswer(
+        (_) => const Stream.empty(),
+      );
 
-      notifier = AuthNotifier(mockRepository);
+      final notifier = AuthNotifier(mockRepository);
 
       await pumpEventQueue();
       expect(notifier.state, isA<AuthUnauthenticated>());
@@ -36,8 +37,11 @@ void main() {
     test('initial state is AuthAuthenticated when session exists', () async {
       when(() => mockRepository.getCurrentSession())
           .thenAnswer((_) async => testUser);
+      when(() => mockRepository.authState).thenAnswer(
+        (_) => const Stream.empty(),
+      );
 
-      notifier = AuthNotifier(mockRepository);
+      final notifier = AuthNotifier(mockRepository);
 
       await pumpEventQueue();
 
@@ -46,29 +50,33 @@ void main() {
       expect((state as AuthAuthenticated).user, equals(testUser));
     });
 
-    test('signInWithGoogle sets AuthAuthenticated on success', () async {
+    test('signInWithGoogle sets AuthLoading while in progress', () async {
       when(() => mockRepository.getCurrentSession())
           .thenAnswer((_) async => null);
+      when(() => mockRepository.authState).thenAnswer(
+        (_) => const Stream.empty(),
+      );
       when(() => mockRepository.signInWithGoogle())
-          .thenAnswer((_) async => testUser);
+          .thenAnswer((_) async => true);
 
-      notifier = AuthNotifier(mockRepository);
+      final notifier = AuthNotifier(mockRepository);
       await pumpEventQueue();
 
-      await notifier.signInWithGoogle();
+      notifier.signInWithGoogle();
 
-      final state = notifier.state;
-      expect(state, isA<AuthAuthenticated>());
-      expect((state as AuthAuthenticated).user, equals(testUser));
+      expect(notifier.state, isA<AuthLoading>());
     });
 
     test('signInWithGoogle sets AuthError on failure', () async {
       when(() => mockRepository.getCurrentSession())
           .thenAnswer((_) async => null);
+      when(() => mockRepository.authState).thenAnswer(
+        (_) => const Stream.empty(),
+      );
       when(() => mockRepository.signInWithGoogle())
           .thenThrow(AuthFailure('Error de prueba'));
 
-      notifier = AuthNotifier(mockRepository);
+      final notifier = AuthNotifier(mockRepository);
       await pumpEventQueue();
 
       await notifier.signInWithGoogle();
@@ -81,9 +89,12 @@ void main() {
     test('signOut sets AuthUnauthenticated', () async {
       when(() => mockRepository.getCurrentSession())
           .thenAnswer((_) async => testUser);
+      when(() => mockRepository.authState).thenAnswer(
+        (_) => const Stream.empty(),
+      );
       when(() => mockRepository.signOut()).thenAnswer((_) async => {});
 
-      notifier = AuthNotifier(mockRepository);
+      final notifier = AuthNotifier(mockRepository);
       await pumpEventQueue();
 
       await notifier.signOut();
@@ -91,21 +102,25 @@ void main() {
       expect(notifier.state, isA<AuthUnauthenticated>());
     });
 
-    test('signInWithGoogle sets AuthLoading while in progress', () async {
+    test('refreshUser fetches session again', () async {
       when(() => mockRepository.getCurrentSession())
-          .thenAnswer((_) async => null);
-      when(() => mockRepository.signInWithGoogle())
           .thenAnswer((_) async => testUser);
+      when(() => mockRepository.authState).thenAnswer(
+        (_) => const Stream.empty(),
+      );
 
-      notifier = AuthNotifier(mockRepository);
+      final notifier = AuthNotifier(mockRepository);
       await pumpEventQueue();
 
-      final futures = Future.wait([
-        notifier.signInWithGoogle(),
-      ]);
+      when(() => mockRepository.getCurrentSession()).thenAnswer(
+        (_) async => testUser.copyWith(nombre: 'Updated'),
+      );
 
-      expect(notifier.state, isA<AuthLoading>());
-      await futures;
+      await notifier.refreshUser();
+
+      final state = notifier.state;
+      expect(state, isA<AuthAuthenticated>());
+      expect((state as AuthAuthenticated).user.nombre, equals('Updated'));
     });
   });
 }

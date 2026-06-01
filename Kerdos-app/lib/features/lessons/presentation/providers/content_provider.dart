@@ -5,6 +5,7 @@ import 'package:kerdos/features/home/domain/entities/dashboard_data.dart';
 import 'package:kerdos/features/lessons/data/datasources/content_remote_datasource.dart';
 import 'package:kerdos/features/lessons/data/repositories/content_repository_impl.dart';
 import 'package:kerdos/features/lessons/domain/entities/leccion.dart';
+import 'package:kerdos/features/lessons/domain/entities/logro.dart';
 import 'package:kerdos/features/lessons/domain/entities/modulo.dart';
 import 'package:kerdos/features/lessons/domain/repositories/content_repository.dart';
 import 'package:kerdos/supabase/supabase_client.dart';
@@ -54,6 +55,15 @@ final dashboardDataProvider = FutureProvider<DashboardData>((ref) async {
     throw const ServerFailure('Usuario no autenticado');
   }
   return repository.getDashboardData(userId);
+});
+
+final logrosProvider = FutureProvider<List<Logro>>((ref) async {
+  final repository = ref.watch(contentRepositoryProvider);
+  final userId = ref.watch(currentUserProvider)?.id;
+  if (userId == null) {
+    throw const ServerFailure('Usuario no autenticado');
+  }
+  return repository.getLogros(userId);
 });
 
 final progresoProvider = FutureProvider<Map<String, bool>>((ref) async {

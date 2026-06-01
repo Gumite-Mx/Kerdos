@@ -129,6 +129,20 @@ serve(async (req) => {
       console.error('Error award coins:', coinError);
     }
 
+    // 6. Evaluar logros (fire-and-forget)
+    try {
+      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+      await fetch(`${supabaseUrl}/functions/v1/check-achievements`, {
+        method: 'POST',
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+      });
+    } catch (_) {
+      // Silencioso: no bloquear la lección por un error de logros
+    }
+
     return new Response(JSON.stringify({
       success: true,
       coins: COINS_POR_LECCION,

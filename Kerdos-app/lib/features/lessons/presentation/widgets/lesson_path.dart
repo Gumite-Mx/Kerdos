@@ -100,7 +100,6 @@ class LessonPath extends ConsumerWidget {
 
     entry = OverlayEntry(
       builder: (ctx) {
-        final screenHeight = MediaQuery.of(ctx).size.height;
         final popoverWidth = 220.0;
         final left = (iconPosition.dx + iconSize.width / 2) - popoverWidth / 2;
         final clampedLeft = left.clamp(
@@ -108,46 +107,42 @@ class LessonPath extends ConsumerWidget {
           MediaQuery.of(ctx).size.width - popoverWidth - 8,
         );
 
-        return GestureDetector(
-          onTap: () => entry.remove(),
-          behavior: HitTestBehavior.opaque,
+        return Listener(
+          onPointerDown: (_) {
+            if (entry.mounted) entry.remove();
+          },
+          behavior: HitTestBehavior.translucent,
           child: Stack(
             children: [
-              Positioned.fill(
-                child: GestureDetector(onTap: () => entry.remove()),
-              ),
               Positioned(
                 left: clampedLeft as double,
-                bottom: screenHeight - iconPosition.dy + 6,
-                child: GestureDetector(
-                  onTap: () => entry.remove(),
-                  child: Container(
-                    constraints: BoxConstraints(maxWidth: popoverWidth),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      modulo.descripcion.isNotEmpty
-                          ? modulo.descripcion
-                          : 'No hay descripción disponible para este tema.',
-                      style: AppTypography.textTheme.labelSmall?.copyWith(
-                        color: AppColors.neutral600,
-                        height: 1.4,
-                        fontSize: 12,
-                        decoration: TextDecoration.none,
+                top: iconPosition.dy + iconSize.height + 6,
+                child: Container(
+                  constraints: BoxConstraints(maxWidth: popoverWidth),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
+                    ],
+                  ),
+                  child: Text(
+                    modulo.descripcion.isNotEmpty
+                        ? modulo.descripcion
+                        : 'No hay descripción disponible para este tema.',
+                    style: AppTypography.textTheme.labelSmall?.copyWith(
+                      color: AppColors.neutral600,
+                      height: 1.4,
+                      fontSize: 12,
+                      decoration: TextDecoration.none,
                     ),
                   ),
                 ),

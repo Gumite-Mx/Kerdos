@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kerdos/core/errors/failures.dart';
 import 'package:kerdos/features/home/domain/entities/dashboard_data.dart';
 import 'package:kerdos/features/lessons/domain/entities/leccion.dart';
+import 'package:kerdos/features/lessons/domain/entities/logro.dart';
 import 'package:kerdos/features/lessons/domain/entities/modulo.dart';
 
 class ContentRemoteDataSource {
@@ -80,6 +81,34 @@ class ContentRemoteDataSource {
       );
     } catch (e) {
       throw ServerFailure('Error al guardar progreso: $e');
+    }
+  }
+
+  Future<List<Logro>> getLogros(String userId) async {
+    try {
+      final logros = await _supabase.from('logros').select('*').order('orden');
+
+      final desbloqueados = await _supabase
+          .from('logros_usuario')
+          .select('logro_id, desbloqueado_en')
+          .eq('user_id', userId);
+
+      final unlockedMap = {
+        for (final d in desbloqueados)
+          d['logro_id'] as String: d['desbloqueado_en'] as String?,
+      };
+
+      return logros.map((json) {
+        final logroId = json['id'] as String;
+        final unlockedAt = unlockedMap[logroId];
+        return Logro.fromSupabase(
+          json,
+          unlocked: unlockedAt != null,
+          desbloqueadoEn: unlockedAt,
+        );
+      }).toList();
+    } catch (e) {
+      throw ServerFailure('Error al cargar logros: $e');
     }
   }
 

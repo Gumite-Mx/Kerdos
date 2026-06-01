@@ -7,6 +7,7 @@ import 'package:kerdos/features/home/presentation/screens/home_screen.dart';
 import 'package:kerdos/features/lessons/presentation/screens/achievements_screen.dart';
 import 'package:kerdos/features/lessons/presentation/screens/lesson_screen.dart';
 import 'package:kerdos/features/lessons/presentation/screens/module_path_screen.dart';
+import 'package:kerdos/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:kerdos/features/profile/presentation/screens/profile_screen.dart';
 import 'package:kerdos/features/shared/widgets/kerdos_tab_shell.dart';
 
@@ -47,6 +48,13 @@ final routerProvider = GoRouter(
         final id = state.pathParameters['id'] ?? '';
         return _slideTransition(LessonScreen(leccionId: id), state);
       },
+    ),
+    GoRoute(
+      path: '/editar-perfil',
+      name: 'editProfile',
+      pageBuilder:
+          (context, state) =>
+              _slideTransition(const EditProfileScreen(), state),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
