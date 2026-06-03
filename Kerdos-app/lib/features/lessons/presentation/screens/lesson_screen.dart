@@ -57,25 +57,74 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.logout_rounded, color: Colors.black87),
-          onPressed: _confirmExit,
-        ),
-        title: leccionAsync.when(
-          data:
-              (l) => Text(
-                l.titulo,
-                style: AppTypography.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.only(
+            bottomLeft: Radius.circular(24),
+            bottomRight: Radius.circular(24),
+          ),
+          child: Container(
+            color: Colors.white,
+            child: SafeArea(
+              bottom: false,
+              child: Container(
+                decoration: BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  height: 56,
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: IconButton(
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.black87,
+                            size: 24,
+                          ),
+                          onPressed: _confirmExit,
+                        ),
+                      ),
+                      Expanded(
+                        child: leccionAsync.when(
+                          data:
+                              (l) => Text(
+                                l.titulo,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.textTheme.titleMedium
+                                    ?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                          loading: () => const Text(
+                            'Cargando...',
+                            textAlign: TextAlign.center,
+                          ),
+                          error: (_, __) => const Text(
+                            'Error',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 56),
+                    ],
+                  ),
                 ),
               ),
-          loading: () => const Text('Cargando...'),
-          error: (_, __) => const Text('Error'),
+            ),
+          ),
         ),
       ),
       body: ConfettiOverlay(

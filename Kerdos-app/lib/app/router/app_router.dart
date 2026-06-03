@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kerdos/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kerdos/features/auth/presentation/providers/auth_router_bridge.dart';
 import 'package:kerdos/features/auth/presentation/screens/login_screen.dart';
 import 'package:kerdos/features/auth/presentation/screens/splash_screen.dart';
 import 'package:kerdos/features/home/presentation/screens/home_screen.dart';
@@ -13,10 +15,26 @@ import 'package:kerdos/features/shared/widgets/kerdos_tab_shell.dart';
 
 final routerProvider = GoRouter(
   initialLocation: '/splash',
+  refreshListenable: authChangeNotifier,
   redirect: (context, state) {
     if (state.uri.scheme == 'com.kerdos.kerdos') {
       return '/splash';
     }
+
+    final authState = currentAuthState;
+    final isUnauthenticated =
+        authState is AuthUnauthenticated || authState is AuthInitial;
+    final isOnAuthPage = state.matchedLocation == '/login' ||
+        state.matchedLocation == '/splash';
+
+    if (isUnauthenticated && !isOnAuthPage) {
+      return '/login';
+    }
+
+    if (authState is AuthAuthenticated && isOnAuthPage) {
+      return '/home';
+    }
+
     return null;
   },
   debugLogDiagnostics: kDebugMode,
@@ -66,8 +84,8 @@ final routerProvider = GoRouter(
             GoRoute(
               path: '/home',
               name: 'home',
-              pageBuilder:
-                  (context, state) => _tabTransition(const HomeScreen(), state),
+              pageBuilder: (context, state) =>
+                  _tabTransition(const HomeScreen(), state),
             ),
           ],
         ),
@@ -76,9 +94,8 @@ final routerProvider = GoRouter(
             GoRoute(
               path: '/logros',
               name: 'achievements',
-              pageBuilder:
-                  (context, state) =>
-                      _tabTransition(const AchievementsScreen(), state),
+              pageBuilder: (context, state) =>
+                  _tabTransition(const AchievementsScreen(), state),
             ),
           ],
         ),
@@ -87,9 +104,8 @@ final routerProvider = GoRouter(
             GoRoute(
               path: '/perfil',
               name: 'profile',
-              pageBuilder:
-                  (context, state) =>
-                      _tabTransition(const ProfileScreen(), state),
+              pageBuilder: (context, state) =>
+                  _tabTransition(const ProfileScreen(), state),
             ),
           ],
         ),

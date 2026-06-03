@@ -4,6 +4,7 @@ import 'package:kerdos/features/auth/data/repositories/auth_repository_impl.dart
 import 'package:kerdos/features/auth/domain/entities/user.dart';
 import 'package:kerdos/core/errors/failures.dart';
 import 'package:kerdos/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kerdos/features/auth/presentation/providers/auth_router_bridge.dart';
 import 'package:kerdos/supabase/supabase_client.dart';
 
 final authDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
@@ -52,7 +53,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _repository;
 
   AuthNotifier(this._repository) : super(const AuthUnauthenticated()) {
+    updateAuthState(state);
     _checkSession();
+  }
+
+  @override
+  set state(AuthState value) {
+    super.state = value;
+    updateAuthState(value);
   }
 
   Future<void> _checkSession() async {

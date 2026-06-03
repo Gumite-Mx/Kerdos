@@ -34,14 +34,13 @@ class LoginScreen extends ConsumerWidget {
     final isLoading = authState is AuthLoading;
 
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Column(
             children: [
               const Spacer(flex: 2),
-              _buildLogo(),
-              const SizedBox(height: 24),
               _buildHeadline(),
               const SizedBox(height: 12),
               _buildSubtitle(),
@@ -77,34 +76,13 @@ class LoginScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildLogo() {
-    return Container(
-      width: 88,
-      height: 88,
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: const Icon(
-        Icons.trending_up_rounded,
-        size: 48,
-        color: AppColors.primary,
-      ),
-    ).animate().scaleXY(
-      begin: 0.7,
-      end: 1.0,
-      duration: 500.ms,
-      curve: Curves.easeOutBack,
-    );
-  }
-
   Widget _buildHeadline() {
     return Text(
           'Tu viaje financiero\nempieza aquí',
           textAlign: TextAlign.center,
           style: AppTypography.textTheme.displayMedium?.copyWith(
-            color: AppColors.neutral900,
-            fontWeight: FontWeight.w700,
+            color: Colors.black,
+            fontWeight: FontWeight.w800,
           ),
         )
         .animate()
