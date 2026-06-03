@@ -13,13 +13,13 @@ import 'package:kerdos/features/shared/widgets/kerdos_tab_shell.dart';
 
 final routerProvider = GoRouter(
   initialLocation: '/splash',
-  debugLogDiagnostics: kDebugMode,
   redirect: (context, state) {
     if (state.uri.scheme == 'com.kerdos.kerdos') {
       return '/splash';
     }
     return null;
   },
+  debugLogDiagnostics: kDebugMode,
   routes: [
     GoRoute(
       path: '/splash',

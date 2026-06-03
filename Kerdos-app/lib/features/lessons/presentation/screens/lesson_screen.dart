@@ -432,15 +432,24 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         throw Exception(data['error']);
       }
 
+      final nuevosLogros =
+          (data['nuevosLogros'] as List?)?.cast<String>() ?? [];
+
       ref.invalidate(progresoProvider);
       ref.invalidate(dashboardDataProvider);
+      ref.invalidate(logrosProvider);
 
       if (mounted) {
         setState(() => _showConfetti = true);
         await Future.delayed(const Duration(seconds: 2));
         if (mounted) {
           setState(() => _showConfetti = false);
-          context.pop();
+
+          if (nuevosLogros.isNotEmpty) {
+            await _mostrarNuevosLogros(nuevosLogros);
+          }
+
+          if (mounted) context.pop();
         }
       }
     } catch (e) {
@@ -456,6 +465,93 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     } finally {
       if (mounted) setState(() => _isCompleting = false);
     }
+  }
+
+  Future<void> _mostrarNuevosLogros(List<String> logroIds) async {
+    final logros = await ref.read(logrosProvider.future);
+    final desbloqueados = logros.where((l) => logroIds.contains(l.id)).toList();
+
+    if (!mounted) return;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder:
+          (ctx) => AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.emoji_events_rounded,
+                  size: 48,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  desbloqueados.length == 1
+                      ? '¡Logro desbloqueado!'
+                      : '¡${desbloqueados.length} logros desbloqueados!',
+                  style: AppTypography.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ...desbloqueados.map(
+                  (l) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Icon(l.iconData, size: 24, color: AppColors.primary),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l.titulo,
+                                style: AppTypography.textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              Text(
+                                l.descripcion,
+                                style: AppTypography.textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.neutral400),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    style: TextButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: const Text(
+                      '¡Genial!',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+    );
   }
 
   List<dynamic> _parseBloques(dynamic contenidoJson) {

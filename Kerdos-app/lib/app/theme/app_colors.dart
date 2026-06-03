@@ -40,5 +40,7 @@ class AppColors {
 
   static const Color khaki = Color(0xFFE0E0E0);
 
+  static const Color burgundy = Color(0xFF741C36);
+
   static const Color white = Color(0xFFFFFFFF);
 }

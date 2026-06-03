@@ -301,13 +301,18 @@ class _AchievementGroup extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, top: 8, bottom: 12),
           child: Text(
-            title,
-            style: AppTypography.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ).animate().fadeIn(duration: 300.ms),
+                title,
+                style: AppTypography.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              )
+              .animate()
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: -0.08, end: 0, duration: 300.ms),
         ),
-        ...visible.map((l) => _AchievementCard(logro: l)),
+        ...visible.asMap().entries.map(
+          (e) => _AchievementCard(logro: e.value, index: e.key),
+        ),
         if (remaining > 0 && onShowMore != null)
           Padding(
             padding: const EdgeInsets.only(top: 4, bottom: 8),
@@ -335,8 +340,9 @@ class _AchievementGroup extends StatelessWidget {
 
 class _AchievementCard extends StatelessWidget {
   final Logro logro;
+  final int index;
 
-  const _AchievementCard({required this.logro});
+  const _AchievementCard({required this.logro, required this.index});
 
   @override
   Widget build(BuildContext context) {
@@ -424,8 +430,18 @@ class _AchievementCard extends StatelessWidget {
             ),
           )
           .animate()
-          .fadeIn(duration: 300.ms)
-          .slideX(begin: 0.05, end: 0, duration: 300.ms),
+          .fadeIn(
+            duration: 350.ms,
+            delay: (index * 80).ms,
+            curve: Curves.easeOutCubic,
+          )
+          .slideY(
+            begin: 0.15,
+            end: 0,
+            duration: 350.ms,
+            delay: (index * 80).ms,
+            curve: Curves.easeOutBack,
+          ),
     );
   }
 }

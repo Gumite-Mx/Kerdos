@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:kerdos/app/theme/app_colors.dart';
 import 'package:kerdos/app/theme/app_spacing.dart';
@@ -57,7 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     final dashboardAsync = ref.watch(dashboardDataProvider);
-    final modulosAsync = ref.watch(modulosProvider);
+    final modulosConLeccionesAsync = ref.watch(modulosConLeccionesProvider);
 
     final leccionesAsync =
         _selectedModuloId != null
@@ -77,7 +78,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             data:
                 (data) => _DashboardContent(
                   data: data,
-                  modulosAsync: modulosAsync,
+                  modulosConLeccionesAsync: modulosConLeccionesAsync,
                   leccionesAsync: leccionesAsync,
                   progreso: progresoAsync.valueOrNull ?? {},
                   isSelectorOpen: _isSelectorOpen,
@@ -140,7 +141,7 @@ class _HeaderBadge extends StatelessWidget {
 
 class _DashboardContent extends StatelessWidget {
   final DashboardData data;
-  final AsyncValue<List<Modulo>> modulosAsync;
+  final AsyncValue<List<(Modulo, List<Leccion>)>> modulosConLeccionesAsync;
   final AsyncValue<List<Leccion>>? leccionesAsync;
   final Map<String, bool> progreso;
   final bool isSelectorOpen;
@@ -151,7 +152,7 @@ class _DashboardContent extends StatelessWidget {
 
   const _DashboardContent({
     required this.data,
-    required this.modulosAsync,
+    required this.modulosConLeccionesAsync,
     required this.leccionesAsync,
     required this.progreso,
     required this.isSelectorOpen,
@@ -164,12 +165,13 @@ class _DashboardContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final modulo =
-        modulosAsync.valueOrNull
-            ?.where((m) => m.id == selectedModuloId)
+        modulosConLeccionesAsync.valueOrNull
+            ?.map((t) => t.$1)
+            .where((m) => m.id == selectedModuloId)
             .firstOrNull;
 
     final nombre = (user?.nombre ?? 'Usuario').split(' ').first;
-    final racha = user?.rachaActual ?? 0;
+    final racha = (user?.rachaActual ?? data.rachaActual) as int;
     final monedas = user?.monedas ?? 0;
     final hora = DateTime.now().hour;
     final saludo =
@@ -179,12 +181,14 @@ class _DashboardContent extends StatelessWidget {
             ? 'Buenas tardes'
             : 'Buenas noches';
 
+    final rachaText = _streakDescription(racha, data.ultimaFechaActividad);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SharedTabHeader(
           title: '¡Hola, $nombre!',
-          subtitle: saludo,
+          subtitle: racha > 0 ? '$saludo · $rachaText' : saludo,
           actions: [
             _HeaderBadge(
               icon: Icons.local_fire_department_rounded,
@@ -216,10 +220,10 @@ class _DashboardContent extends StatelessWidget {
                         ? Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: _TopicGridHorizontal(
-                            modulosAsync: modulosAsync,
+                            modulosConLeccionesAsync: modulosConLeccionesAsync,
                             selectedModuloId: selectedModuloId,
                             onSelectModulo: onSelectModulo,
-                            progresoData: data.modulos,
+                            progreso: progreso,
                           ),
                         )
                         : const SizedBox(height: AppSpacing.sp4),
@@ -261,37 +265,12 @@ class _TopicSelectorButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           decoration: BoxDecoration(
-            color: AppColors.white.withValues(alpha: 0.12),
+            color: AppColors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.white.withValues(alpha: 0.2)),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
           ),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primaryLight, AppColors.primary],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.35),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  LucideIcons.leaf,
-                  size: 20,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,7 +278,7 @@ class _TopicSelectorButton extends StatelessWidget {
                     Text(
                       isOpen ? 'Elige un tema' : 'Tema actual',
                       style: AppTypography.textTheme.labelSmall?.copyWith(
-                        color: AppColors.white.withValues(alpha: 0.6),
+                        color: AppColors.neutral400,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -309,7 +288,7 @@ class _TopicSelectorButton extends StatelessWidget {
                           : (selectedModuloTitulo ?? 'Cargando...'),
                       style: AppTypography.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.white,
+                        color: AppColors.primaryDark,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -325,13 +304,13 @@ class _TopicSelectorButton extends StatelessWidget {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: AppColors.white.withValues(alpha: 0.15),
+                    color: AppColors.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     LucideIcons.chevronDown,
                     size: 18,
-                    color: Colors.white,
+                    color: AppColors.primaryDark,
                   ),
                 ),
               ),
@@ -343,124 +322,191 @@ class _TopicSelectorButton extends StatelessWidget {
   }
 }
 
+Leccion? _siguienteLeccion(
+  List<Leccion> lecciones,
+  Map<String, bool> progreso,
+) {
+  for (int i = 0; i < lecciones.length; i++) {
+    final l = lecciones[i];
+    if (progreso[l.id] == true) continue;
+    if (i == 0 || progreso[lecciones[i - 1].id] == true) return l;
+  }
+  return null;
+}
+
 class _TopicGridHorizontal extends StatelessWidget {
-  final AsyncValue<List<Modulo>> modulosAsync;
+  final AsyncValue<List<(Modulo, List<Leccion>)>> modulosConLeccionesAsync;
   final String? selectedModuloId;
   final ValueChanged<String> onSelectModulo;
-  final List<ProgresoModulo> progresoData;
+  final Map<String, bool> progreso;
 
   const _TopicGridHorizontal({
-    required this.modulosAsync,
+    required this.modulosConLeccionesAsync,
     required this.selectedModuloId,
     required this.onSelectModulo,
-    required this.progresoData,
+    required this.progreso,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 120,
-      child: modulosAsync.when(
-        data: (modulos) {
-          if (modulos.isEmpty) {
-            return Center(
-              child: Text(
-                'No hay temas disponibles',
-                style: TextStyle(color: AppColors.white.withValues(alpha: 0.6)),
-              ),
-            );
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            scrollDirection: Axis.horizontal,
-            itemCount: modulos.length,
-            itemBuilder: (context, index) {
-              final modulo = modulos[index];
-              final prog =
-                  progresoData
-                      .where((p) => p.titulo == modulo.titulo)
-                      .firstOrNull;
-              final isSelected = modulo.id == selectedModuloId;
+      height: 170,
+      child: Stack(
+        children: [
+          modulosConLeccionesAsync.when(
+            data: (modulosConLecciones) {
+              if (modulosConLecciones.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No hay temas disponibles',
+                    style: TextStyle(
+                      color: AppColors.white.withValues(alpha: 0.6),
+                    ),
+                  ),
+                );
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                scrollDirection: Axis.horizontal,
+                itemCount: modulosConLecciones.length,
+                itemBuilder: (context, index) {
+                  final (modulo, lecciones) = modulosConLecciones[index];
+                  final isSelected = modulo.id == selectedModuloId;
+                  final sigLeccion = _siguienteLeccion(lecciones, progreso);
+                  final duracionMin =
+                      sigLeccion != null
+                          ? (sigLeccion.duracionSeg / 60).ceil()
+                          : 0;
 
-              return Padding(
-                padding: EdgeInsets.only(
-                  right: index < modulos.length - 1 ? 10 : 0,
-                ),
-                child: _TopicCard(
-                  modulo: modulo,
-                  progreso: prog?.progreso ?? 0.0,
-                  isSelected: isSelected,
-                  onTap: () => onSelectModulo(modulo.id),
-                ),
+                  return Padding(
+                        padding: EdgeInsets.only(
+                          right:
+                              index < modulosConLecciones.length - 1 ? 12 : 0,
+                        ),
+                        child: _TopicCard(
+                          modulo: modulo,
+                          isSelected: isSelected,
+                          duracionMin: duracionMin,
+                          sigLeccionId: sigLeccion?.id,
+                          onTap: () => onSelectModulo(modulo.id),
+                        ),
+                      )
+                      .animate()
+                      .fadeIn(duration: 300.ms, delay: (index * 60).ms)
+                      .slideX(
+                        begin: 0.15,
+                        end: 0,
+                        duration: 300.ms,
+                        delay: (index * 60).ms,
+                      );
+                },
               );
             },
-          );
-        },
-        loading:
-            () => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: List.generate(
-                  3,
-                  (_) => Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Shimmer.fromColors(
-                      baseColor: Colors.white.withValues(alpha: 0.08),
-                      highlightColor: Colors.white.withValues(alpha: 0.16),
-                      child: Container(
-                        width: 130,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AppColors.white.withValues(alpha: 0.2),
+            loading:
+                () => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: List.generate(
+                      3,
+                      (_) => Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Shimmer.fromColors(
+                          baseColor: Colors.white.withValues(alpha: 0.08),
+                          highlightColor: Colors.white.withValues(alpha: 0.16),
+                          child: Container(
+                            width: 160,
+                            height: 130,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: AppColors.white.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 100,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.white,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  width: 60,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.white,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  width: 80,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Container(
-                              width: 80,
-                              height: 12,
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              width: 100,
-                              height: 3,
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
-                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
+            error:
+                (e, _) => Center(
+                  child: Text(
+                    'Error',
+                    style: TextStyle(
+                      color: AppColors.white.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                width: 24,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.forest, Colors.transparent],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                ),
               ),
             ),
-        error:
-            (e, _) => Center(
-              child: Text(
-                'Error',
-                style: TextStyle(color: AppColors.white.withValues(alpha: 0.7)),
+          ),
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                width: 24,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.transparent, AppColors.forest],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                ),
               ),
             ),
+          ),
+        ],
       ),
     );
   }
@@ -468,28 +514,38 @@ class _TopicGridHorizontal extends StatelessWidget {
 
 class _TopicCard extends StatelessWidget {
   final Modulo modulo;
-  final double progreso;
   final bool isSelected;
+  final int duracionMin;
+  final String? sigLeccionId;
   final VoidCallback onTap;
 
   const _TopicCard({
     required this.modulo,
-    required this.progreso,
     required this.isSelected,
+    required this.duracionMin,
+    required this.sigLeccionId,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final titleColor = isSelected ? AppColors.white : AppColors.primaryDark;
+    final pillBg =
+        isSelected
+            ? AppColors.white.withValues(alpha: 0.2)
+            : AppColors.primary.withValues(alpha: 0.1);
+    final pillTextColor = isSelected ? AppColors.white : AppColors.primaryDark;
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: 200.ms,
-        width: 130,
-        padding: const EdgeInsets.all(12),
+        width: 160,
+        height: 150,
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.primary : AppColors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color:
                 isSelected
@@ -508,74 +564,69 @@ class _TopicCard extends StatelessWidget {
           ],
         ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color:
-                    isSelected
-                        ? AppColors.white.withValues(alpha: 0.2)
-                        : AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: _buildIcon(isSelected),
-            ),
-            const SizedBox(height: 8),
             Text(
               modulo.titulo,
-              style: AppTypography.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: isSelected ? AppColors.white : AppColors.primaryDark,
+              style: AppTypography.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: titleColor,
+                height: 1.3,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
+              textAlign: TextAlign.left,
             ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: progreso,
-                minHeight: 3,
-                backgroundColor:
-                    isSelected
-                        ? AppColors.white.withValues(alpha: 0.3)
-                        : AppColors.primary.withValues(alpha: 0.1),
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  isSelected ? AppColors.white : AppColors.primary,
+            const Spacer(),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 32,
+              child: GestureDetector(
+                onTap:
+                    sigLeccionId != null
+                        ? () => context.push('/leccion/$sigLeccionId')
+                        : null,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      height: 32,
+                      padding: const EdgeInsets.only(left: 12, right: 28),
+                      decoration: BoxDecoration(
+                        color: pillBg,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '$duracionMin min',
+                        style: AppTypography.textTheme.labelSmall?.copyWith(
+                          color: pillTextColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: -4,
+                      top: 0,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: const BoxDecoration(
+                          color: AppColors.burgundy,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildIcon(bool active) {
-    final lower = modulo.titulo.toLowerCase();
-    IconData iconData;
-    if (lower.contains('ahor')) {
-      iconData = Icons.savings_rounded;
-    } else if (lower.contains('invers')) {
-      iconData = Icons.trending_up_rounded;
-    } else if (lower.contains('segur')) {
-      iconData = Icons.shield_rounded;
-    } else if (lower.contains('credit') || lower.contains('crédit')) {
-      iconData = Icons.credit_card_rounded;
-    } else if (lower.contains('hipotec')) {
-      iconData = Icons.home_rounded;
-    } else if (lower.contains('meta') || lower.contains('objetiv')) {
-      iconData = Icons.flag_rounded;
-    } else {
-      iconData = Icons.school_rounded;
-    }
-    return Icon(
-      iconData,
-      size: 22,
-      color: active ? AppColors.white : AppColors.primary,
     );
   }
 }
@@ -688,6 +739,12 @@ class _PathShimmer extends StatelessWidget {
       ),
     );
   }
+}
+
+String _streakDescription(int racha, DateTime? ultimaFecha) {
+  if (racha == 0) return 'Sin racha';
+  if (racha == 1) return '1 día seguido';
+  return '$racha días seguidos';
 }
 
 class _ErrorState extends StatelessWidget {

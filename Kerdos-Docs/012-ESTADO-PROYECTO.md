@@ -17,14 +17,15 @@
 Login con Google → Home con datos reales → 
 Lista de lecciones → Pantalla de lección con quizzes →
 Validación de quizzes → Marcar como completada → 
-Progreso actualizado → Perfil con datos reales →
-Logros (UI completa) → Confetti al completar lección
+Progreso actualizado → Rachas (vía trigger DB) →
+Monedas (vía RPC award_coins) → Perfil con datos reales →
+Logros (UI + backend check-achievements) → Confetti al completar lección
 ```
 
 ### Lo que falta
 ```
 Personaje Kairo (Rive) → Audios TTS →
-Backend de logros → Modo offline → Ads →
+Celebración UI de logros nuevos → Modo offline → Ads →
 Release Play Store
 ```
 
@@ -57,10 +58,12 @@ Release Play Store
 | Migración 00003 | ✅ | Seguridad (RLS + políticas) |
 | Seed data | ✅ | 4 módulos, 8 lecciones, 8 quizzes con timestamps |
 | RLS policies | ✅ | 5 políticas activas |
-| Triggers | ✅ | Auto-create perfil + auto-streak |
+| Triggers | ✅ | Auto-create perfil + on_progreso_actualizado (streak) |
 | Índices | ✅ | 5 índices en FK |
 | Edge Function validate-quiz | ✅ | Valida respuestas, registra en respuestas_quiz, feedback |
-| Edge Function complete-lesson | ✅ | Marca completada, otorga monedas, actualiza racha |
+| Edge Function complete-lesson | ✅ | Marca completada, otorga monedas, llama check-achievements |
+| Edge Function check-achievements | ✅ | Evalúa condiciones e inserta logros nuevos |
+| Trigger on_progreso_actualizado | ⚠️ | **Faltaba en DB remota — creado manualmente (ver 013-RACHAS-LOGROS.md)** |
 
 ### 2.3 🔐 Autenticación
 
@@ -137,8 +140,9 @@ Release Play Store
 
 | Componente | Estado | Detalle |
 |------------|--------|---------|
-| AchievementsScreen | ⬜ | UI completa con 13 logros agrupados (Progreso, Rachas, Monedas, Temas), barra de progreso general, animaciones |
-| **Backend de logros** | ⬜ | Datos hardcoded — sin provider ni Edge Function |
+| AchievementsScreen | ✅ | UI completa con datos reales de `logrosProvider` |
+| Backend de logros | ✅ | Edge Function `check-achievements` evalúa condiciones e inserta en `logros_usuario` |
+| **Celebración UI de logros nuevos** | ⬜ | `_completarLeccion()` no procesa `nuevosLogros` de la respuesta |
 
 ### 2.9 🎨 Personaje / Animaciones
 
@@ -192,11 +196,11 @@ Release Play Store
 
 | # | Tarea | Depende de | Esfuerzo |
 |---|-------|-----------|----------|
-| 1 | Diseñar personaje Kairo en Rive (idle + happy + talking) | — | 1-2 días |
-| 2 | Generar audios ElevenLabs para 8 lecciones | — | 2-3 horas |
-| 3 | Subir audios a Supabase Storage bucket `audios_lecciones` | (2) | 30 min |
-| 4 | Conectar just_audio en LessonScreen | (3) | 2 horas |
-| 5 | Conectar AchievementsScreen a datos reales de `respuestas_quiz` | — | 2 horas |
+| 1 | Feedback de logros nuevos al completar lección (modal celebración) | — | 2 horas |
+| 2 | Diseñar personaje Kairo en Rive (idle + happy + talking) | — | 1-2 días |
+| 3 | Generar audios ElevenLabs para 8 lecciones | — | 2-3 horas |
+| 4 | Subir audios a Supabase Storage bucket `audios_lecciones` | (3) | 30 min |
+| 5 | Conectar just_audio en LessonScreen | (4) | 2 horas |
 | 6 | Feedback háptico en respuestas correctas/incorrectas | — | 30 min |
 
 ### 🟧 Prioridad Media (Completar MVP)
@@ -255,6 +259,7 @@ Release Play Store
 |---------|-----------|--------|
 | `validate-quiz` | Valida respuesta, registra en `respuestas_quiz`, retorna feedback | ✅ |
 | `complete-lesson` | Marca lección completada, otorga monedas, actualiza racha | ✅ |
+| `check-achievements` | Evalúa condiciones de logros, inserta nuevos desbloqueos | ✅ |
 
 ### Features implementadas vs planeadas
 
@@ -264,9 +269,9 @@ Feature          DataLayer   Providers   Screens   Edge Fn
 Auth             ✅           ✅          ✅        —
 Home             ✅           ✅          ✅        —
 Lessons          ✅           ✅          ✅        —
-Lesson Player    ✅           ✅          ✅        ✅ (2 EF)
+Lesson Player    ✅           ✅          ✅        ✅ (3 EF)
 Profile          ✅           ✅          ✅        —
-Achievements     ⬜           ⬜          ⬜ (UI)   ⬜
+Achievements     ✅           ✅          ✅        ✅
 ```
 
 ---
@@ -277,7 +282,7 @@ Achievements     ⬜           ⬜          ⬜ (UI)   ⬜
 - **URL**: `https://bdistkrcwwfxcxubsyfl.supabase.co`
 - **DB**: `postgresql://postgres:{password}@db.bdistkrcwwfxcxubsyfl.supabase.co:5432/postgres`
 - **Project ref**: `bdistkrcwwfxcxubsyfl`
-- **Tablas**: `perfiles`, `modulos`, `lecciones`, `progreso_lecciones`, `respuestas_quiz`
+- **Tablas**: `perfiles`, `modulos`, `lecciones`, `progreso_lecciones`, `respuestas_quiz`, `logros`, `logros_usuario`, `quiz_correctas`, `transacciones_monedas`
 - **Seed**: 4 módulos, 8 lecciones, 8 quizzes
 
 ### Google Cloud

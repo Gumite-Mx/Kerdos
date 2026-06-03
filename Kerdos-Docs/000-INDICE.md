@@ -17,6 +17,8 @@
 | `100-ROL-PO.md` | Rol de Product Owner — agente de gestión de producto y backlog |
 | `101-ROL-UIUX.md` | Rol de UI/UX Designer — agente de diseño de experiencia e interfaz |
 | `102-ROL-SWE.md` | Rol de Software Engineer — agente de desarrollo e implementación técnica |
+| `012-ESTADO-PROYECTO.md` | Estado del proyecto MVP: progreso, pendientes, datos clave |
+| `013-RACHAS-LOGROS.md` | Sistema de rachas y logros: estado, fix aplicado, plan de finalización |
 | `103-ROL-QA.md` | Rol de Quality Assurance — agente de pruebas y calidad |
 
 ---

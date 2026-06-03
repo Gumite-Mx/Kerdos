@@ -117,7 +117,7 @@ class ContentRemoteDataSource {
       final perfil =
           await _supabase
               .from('perfiles')
-              .select('nombre, racha_actual, monedas')
+              .select('nombre, racha_actual, monedas, ultima_fecha_actividad')
               .eq('id', userId)
               .single();
 
@@ -181,10 +181,14 @@ class ContentRemoteDataSource {
         if (sigLeccionTitulo.isNotEmpty) break;
       }
 
+      final fechaStr = perfil['ultima_fecha_actividad'] as String?;
+
       return DashboardData(
         nombre: perfil['nombre'] as String? ?? 'Usuario',
         rachaActual: perfil['racha_actual'] as int? ?? 0,
         monedas: perfil['monedas'] as int? ?? 0,
+        ultimaFechaActividad:
+            fechaStr != null ? DateTime.tryParse(fechaStr) : null,
         progresoGeneral: progresoGeneral,
         leccionesCompletadas: totalCompletadas,
         totalLecciones: totalLecciones,

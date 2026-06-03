@@ -78,7 +78,15 @@ serve(async (req) => {
 
     const progresoModulos = (modulosProgreso ?? []) as ModuloProgreso[];
 
-    // 6. Evaluar logros y detectar nuevos
+    // 6. Logros ya desbloqueados (para detectar solo los nuevos)
+    const { data: yaDesbloqueados } = await supabase
+      .from('logros_usuario')
+      .select('logro_id')
+      .eq('user_id', user.id);
+
+    const yaDesbloqueadosSet = new Set(yaDesbloqueados?.map((r) => r.logro_id) ?? []);
+
+    // 7. Evaluar logros y detectar nuevos
     const nuevos: string[] = [];
 
     for (const logro of logros) {
@@ -113,16 +121,13 @@ serve(async (req) => {
           break;
       }
 
-      if (unlocked) {
+      if (unlocked && !yaDesbloqueadosSet.has(logro.id)) {
         const { error: insertError } = await supabase
           .from('logros_usuario')
-          .upsert({
+          .insert({
             user_id: user.id,
             logro_id: logro.id,
             desbloqueado_en: new Date().toISOString(),
-          }, {
-            onConflict: 'user_id, logro_id',
-            ignoreDuplicates: true,
           });
 
         if (!insertError) {

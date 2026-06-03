@@ -129,16 +129,21 @@ serve(async (req) => {
       console.error('Error award coins:', coinError);
     }
 
-    // 6. Evaluar logros (fire-and-forget)
+    // 6. Evaluar logros y capturar nuevos desbloqueos
+    let nuevosLogros: string[] = [];
     try {
       const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-      await fetch(`${supabaseUrl}/functions/v1/check-achievements`, {
+      const achRes = await fetch(`${supabaseUrl}/functions/v1/check-achievements`, {
         method: 'POST',
         headers: {
           Authorization: authHeader,
           'Content-Type': 'application/json',
         },
       });
+      const achData = await achRes.json();
+      if (Array.isArray(achData?.nuevos)) {
+        nuevosLogros = achData.nuevos;
+      }
     } catch (_) {
       // Silencioso: no bloquear la lección por un error de logros
     }
@@ -146,6 +151,7 @@ serve(async (req) => {
     return new Response(JSON.stringify({
       success: true,
       coins: COINS_POR_LECCION,
+      nuevosLogros,
     }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

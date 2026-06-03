@@ -11,6 +11,7 @@ class DashboardData extends Equatable {
   final String siguienteLeccionTitulo;
   final String siguienteLeccionModulo;
   final int siguienteLeccionDuracion;
+  final DateTime? ultimaFechaActividad;
   final List<ProgresoModulo> modulos;
 
   const DashboardData({
@@ -24,6 +25,7 @@ class DashboardData extends Equatable {
     this.siguienteLeccionTitulo = '',
     this.siguienteLeccionModulo = '',
     this.siguienteLeccionDuracion = 0,
+    this.ultimaFechaActividad,
     this.modulos = const [],
   });
 
@@ -39,6 +41,7 @@ class DashboardData extends Equatable {
     siguienteLeccionTitulo,
     siguienteLeccionModulo,
     siguienteLeccionDuracion,
+    ultimaFechaActividad,
     modulos,
   ];
 }
